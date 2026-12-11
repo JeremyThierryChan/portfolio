@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 import { chromium } from '@playwright/test';
+import { STATIONS } from '../src/system/stations.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = resolve(ROOT, 'dist');
@@ -164,6 +165,20 @@ async function sampleCanvas(page, grid = 96) {
       centre: Math.round(centre / centreN),
       border: Math.round(border / borderN),
       contrast: Math.round(Math.abs(centre / centreN - border / borderN) * 10) / 10,
+      /*
+       * An 8x8 luminance map. A lit centroid tells you WHERE the brightness is but not what
+       * shape it has; this is the cheapest way to see the shape as numbers when there is no eye
+       * available.
+       */
+      grid: Array.from({ length: 8 }, (_, gy) => Array.from({ length: 8 }, (_, gx) => {
+        let sum = 0; let count = 0;
+        for (let y = Math.floor((gy * size) / 8); y < Math.floor(((gy + 1) * size) / 8); y++) {
+          for (let x = Math.floor((gx * size) / 8); x < Math.floor(((gx + 1) * size) / 8); x++) {
+            sum += at(x, y); count++;
+          }
+        }
+        return Math.round(sum / count);
+      })),
       litFraction: Math.round((lit / n) * 10000) / 10000,
       centroid: lit ? [
         Math.round((sumX / lit / size) * 1000) / 1000,
@@ -179,12 +194,28 @@ async function sampleCanvas(page, grid = 96) {
  * report once the camera has settled there. Together they verify the load-bearing claim of the
  * whole site — that scrolling MOVES you — rather than photographing the front door twice.
  */
+/**
+ * Does this shot's route position sit at the photograph station?
+ *
+ * Named rather than repeated inline: the station ids are data (STATIONS), and a literal '02' in
+ * two places is how a check silently keeps testing the old layout.
+ */
+const storyExpectsPhotos = (shot) => shot.expect === '02';
+
 const shots = [
   { name: 'identity-1280', path: '/', scroll: 0, expect: '00', width: 1280, height: 800 },
   { name: 'identity-phone', path: '/', scroll: 0, expect: '00', width: 390, height: 844, isMobile: true },
-  { name: 'creation-1280', path: '/', scroll: 0.5, expect: '01', width: 1280, height: 800 },
-  { name: 'visual-1280', path: '/', scroll: 1, expect: '02', width: 1280, height: 800 },
-  { name: 'visual-phone', path: '/', scroll: 1, expect: '02', width: 390, height: 844, isMobile: true },
+  { name: 'creation-1280', path: '/', scroll: 1 / 3, expect: '01', width: 1280, height: 800 },
+  { name: 'visual-1280', path: '/', scroll: 2 / 3, expect: '02', width: 1280, height: 800 },
+  { name: 'visual-phone', path: '/', scroll: 2 / 3, expect: '02', width: 390, height: 844, isMobile: true },
+  { name: 'exploration-1280', path: '/', scroll: 1, expect: '05', width: 1280, height: 800 },
+  /* Isolation shots: only one station on screen, to attribute anything unexplained. */
+  /*
+   * One isolation shot kept permanently: it asserts that station 05 is legible ON ITS OWN.
+   * The others (solo-00/01/02) did their job — they named the station responsible for a bright
+   * patch that reasoning had misattributed — and were removed once the layout was fixed.
+   */
+  { name: 'solo-05', path: '/', scroll: 1, expect: '05', extra: 'solo=05', width: 1280, height: 800 },
   { name: 'preview-02', path: '/scene/02', width: 1280, height: 800 },
 ];
 
@@ -221,7 +252,8 @@ for (const shot of shots) {
   const startedAt = Date.now();
   // ?capture=1 asks the renderer to preserve its drawing buffer; without it a read from
   // outside the frame is transparent black and indistinguishable from a broken scene.
-  await page.goto(`http://127.0.0.1:${port}${BASE}${shot.path}?capture=1`, { waitUntil: 'load' });
+  const query = `?capture=1${shot.extra ? `&${shot.extra}` : ''}`;
+  await page.goto(`http://127.0.0.1:${port}${BASE}${shot.path}${query}`, { waitUntil: 'load' });
 
   let mode = null;
   try {
@@ -248,7 +280,7 @@ for (const shot of shots) {
 
   // Station 02 mounts its textures on first scroll intent; wait for the probe rather than
   // guessing at a delay, then let a few frames land.
-  if (shot.expect === '02') {
+  if (storyExpectsPhotos(shot)) {
     await page.waitForFunction(
       () => window.__sceneStats?.loaded === window.__sceneStats?.declared,
       null,
@@ -326,6 +358,18 @@ for (const shot of shots) {
       problems.push(`${shot.name}: no __sceneStats — the capture probe is missing`);
     } else if (sceneStats.loaded !== sceneStats.declared) {
       problems.push(`${shot.name}: only ${sceneStats.loaded}/${sceneStats.declared} photographs loaded`);
+    }
+  }
+
+  /*
+   * Station 05's own probe. Fifty marks is the first station where a partial render would still
+   * look busy, so the count is asserted rather than assumed.
+   */
+  if (shot.expect === '05') {
+    const five = sceneStats?.['05'];
+    if (!five) problems.push(`${shot.name}: no station-05 probe`);
+    else if (five.drawn !== five.marks) {
+      problems.push(`${shot.name}: only ${five.drawn}/${five.marks} timeline marks drawn`);
     }
   }
   if (perf.fps < 20) problems.push(`${shot.name}: ${perf.fps}fps under SwiftShader — too heavy`);
@@ -412,8 +456,11 @@ async function checkReducedMotion() {
 
   console.log('reduced motion:', JSON.stringify(state));
   if (state.render !== '3d') problems.push(`reduced-motion: data-render is "${state.render}"`);
-  if (state.station !== '02') {
-    problems.push(`reduced-motion: station is "${state.station}" after scrolling to the end — travel should still work`);
+  // Derived, not hardcoded: this check asserted "02" and started failing the moment a fourth
+  // station made 05 the end of the route.
+  const lastStation = STATIONS.at(-1).id;
+  if (state.station !== lastStation) {
+    problems.push(`reduced-motion: station is "${state.station}" after scrolling to the end, expected "${lastStation}" — travel should still work`);
   }
 
   await context.close();

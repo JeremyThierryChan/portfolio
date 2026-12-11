@@ -63,22 +63,35 @@ test('progress outside 0..1 is clamped, not extrapolated', () => {
   assert.deepEqual(sampleRoute(9).position, sampleRoute(1).position);
 });
 
-test('the label flips at the midpoint BETWEEN stations, not at the station', () => {
-  // Three evenly spaced stations sit at 0, 0.5, 1, so the boundaries are 0.25 and 0.75. The
-  // first draft of this test asserted a flip at 0.5 and failed — the code was right, the
-  // expectation was not. Spelling out the real boundary keeps the next reader from repeating it.
-  assert.equal(stationAt(0).id, '00');
-  assert.equal(stationAt(0.24).id, '00');
-  assert.equal(stationAt(0.26).id, '01');
-  assert.equal(stationAt(0.5).id, '01');
-  assert.equal(stationAt(0.74).id, '01');
-  assert.equal(stationAt(0.76).id, '02');
-  assert.equal(stationAt(1).id, STATIONS.at(-1).id);
+test('the label flips at the midpoint BETWEEN stations, for any station count', () => {
+  /*
+   * DERIVED, not hardcoded. The first version of this test spelled out 0.25 and 0.75 for a
+   * three-station route; adding a fourth station silently turned it into a test of the old
+   * layout. Boundaries are always (i + 0.5) / (n - 1), so they are computed here.
+   */
+  const n = STATIONS.length;
+  assert.equal(stationAt(0).id, STATIONS[0].id);
+  assert.equal(stationAt(1).id, STATIONS[n - 1].id);
+
+  for (let i = 0; i < n - 1; i++) {
+    const boundary = (i + 0.5) / (n - 1);
+    assert.equal(stationAt(boundary - 0.01).id, STATIONS[i].id, `below boundary ${i}`);
+    assert.equal(stationAt(boundary + 0.01).id, STATIONS[i + 1].id, `above boundary ${i}`);
+  }
 });
 
 test('the aim point is interpolated too, so the camera turns rather than slides', () => {
-  const { target } = sampleRoute(0.25);
+  // The midpoint of the FIRST SEGMENT, derived. 0.25 was that midpoint only while the route had
+  // three stations; hardcoding it here repeated the exact bug the code just had.
+  const midway = (progressOf(0) + progressOf(1)) / 2;
+  const { target } = sampleRoute(midway);
   const a = STATIONS[0].target;
   const b = STATIONS[1].target;
-  assert.ok(Math.abs(target[2] - (a[2] + b[2]) / 2) < 1e-6, 'target travels with progress');
+
+  for (let axis = 0; axis < 3; axis++) {
+    assert.ok(
+      Math.abs(target[axis] - (a[axis] + b[axis]) / 2) < 1e-6,
+      `target axis ${axis} should sit midway between stations 0 and 1`,
+    );
+  }
 });

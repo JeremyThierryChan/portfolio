@@ -62,6 +62,31 @@ export const STATIONS = [
     view: [3.6, 0, -21.4],
     target: [3.6, 0, -28],
     origin: [3.6, 0, -24],
+    /*
+     * 3.0, not 1.4. The route leaves station 02 across the mouth of its corridor, whose images
+     * reach y 1.95; anything shallower clips through them on the way out.
+     */
+    arc: 3,
+  },
+  {
+    id: '05',
+    label: 'Exploration',
+    /*
+     * x = -26, and this number is the result of an isolation experiment rather than an estimate.
+     *
+     * Station 02's corridor occupies world x 0.75..6.45 across z -26..-58. The previous
+     * placement at (-10, 4, -44) sat INSIDE that z range: the corridor's photographs drift along
+     * z, and any photograph passing the camera's own depth plane projects to the extreme edge and
+     * smears across the frame. With every station mounted, station 05 showed a bright patch at
+     * the bottom-right that was in fact a photograph from station 02.
+     *
+     * ?solo=02 reproduced it exactly and ?solo=05 was nearly black, which named the culprit.
+     * Moving 32 units to the side puts the corridor outside this camera's frustum at every
+     * depth, so the overlap cannot happen regardless of drift.
+     */
+    view: [-26, 4, -42.5],
+    target: [-26, 4, -56],
+    origin: [-26, 4, -48],
     /* Last station: no segment leaves it. */
     arc: 0,
   },

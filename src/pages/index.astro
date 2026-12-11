@@ -68,6 +68,7 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
         <span class="hud__item" data-hud="00">00 · Identity</span>
         <span class="hud__item" data-hud="01">01 · Creation</span>
         <span class="hud__item" data-hud="02">02 · Visual</span>
+        <span class="hud__item" data-hud="05">05 · Exploration</span>
       </p>
 
       <p class="scroll-hint" aria-hidden="true">Scroll to move</p>
@@ -218,7 +219,8 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
       /* The identity text belongs to station 00 only; anywhere else it would sit on top of
          another station's content. */
       [data-station='01'] .identity,
-      [data-station='02'] .identity {
+      [data-station='02'] .identity,
+      [data-station='05'] .identity {
         opacity: 0;
         translate: 0 -1rem;
         pointer-events: none;
@@ -227,7 +229,8 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
       /* The scrim exists to separate text from geometry; with the text gone it only dims the
          corridor, so it goes with it. */
       [data-station='01'] .stage,
-      [data-station='02'] .stage {
+      [data-station='02'] .stage,
+      [data-station='05'] .stage {
         background: none;
       }
 
@@ -248,12 +251,15 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
       /* No data-station yet (server HTML, or no WebGL): show the first station. */
       .hud__item[data-hud='00'] { display: inline; }
       [data-station='01'] .hud__item[data-hud='00'],
-      [data-station='02'] .hud__item[data-hud='00'] { display: none; }
+      [data-station='02'] .hud__item[data-hud='00'],
+      [data-station='05'] .hud__item[data-hud='00'] { display: none; }
       [data-station='01'] .hud__item[data-hud='01'] { display: inline; }
       [data-station='02'] .hud__item[data-hud='02'] { display: inline; }
+      [data-station='05'] .hud__item[data-hud='05'] { display: inline; }
 
       [data-station='01'] .scroll-hint,
-      [data-station='02'] .scroll-hint { opacity: 0; }
+      [data-station='02'] .scroll-hint,
+      [data-station='05'] .scroll-hint { opacity: 0; }
 
       @media (prefers-reduced-motion: reduce) {
         .scroll-hint { display: none; }

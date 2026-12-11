@@ -3,7 +3,9 @@ import World from './World.jsx';
 import Identity from '../scenes/00-identity/Identity.jsx';
 import Creation from '../scenes/01-creation/Creation.jsx';
 import Visual from '../scenes/02-visual/Visual.jsx';
+import Exploration from '../scenes/05-exploration/Exploration.jsx';
 import { STATIONS } from './stations.js';
+import Proximity from './Proximity.jsx';
 
 /**
  * The main experience: the two finished stations, placed at their origins on the route.
@@ -41,22 +43,44 @@ function useDeferredVisual() {
 export default function Experience() {
   const showVisual = useDeferredVisual();
 
+  /*
+   * ?solo=05 renders ONLY that station.
+   *
+   * Added while chasing a bright patch at the bottom of station 05's frame: the marks projected
+   * dead centre and were nearly invisible, so the patch was demonstrably something else, and
+   * reasoning could not say which. Isolating one station at a time turns that into an
+   * experiment. It also stays useful for working on a station without the others in the way.
+   */
+  const solo = typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('solo')
+    : null;
+
   return (
     <World>
       {({ mood, reduced }) => (
         <>
-          <group position={originOf('00')}>
-            <Identity mood={mood} reduced={reduced} />
-          </group>
+          {(solo === null || solo === '00') && (
+            <Proximity origin={originOf('00')}>
+              <Identity mood={mood} reduced={reduced} />
+            </Proximity>
+          )}
 
-          <group position={originOf('01')}>
-            <Creation mood={mood} reduced={reduced} />
-          </group>
+          {(solo === null || solo === '01') && (
+            <Proximity origin={originOf('01')}>
+              <Creation mood={mood} reduced={reduced} />
+            </Proximity>
+          )}
 
-          {showVisual && (
-            <group position={originOf('02')}>
+          {(solo === null || solo === '05') && (
+            <Proximity origin={originOf('05')}>
+              <Exploration mood={mood} reduced={reduced} />
+            </Proximity>
+          )}
+
+          {showVisual && (solo === null || solo === '02') && (
+            <Proximity origin={originOf('02')}>
               <Visual />
-            </group>
+            </Proximity>
           )}
         </>
       )}
