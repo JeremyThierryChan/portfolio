@@ -1,0 +1,81 @@
+---
+/**
+ * Scene preview route: station 02 on its own.
+ *
+ * Every station gets one of these before it is integrated, so it can be built, measured and
+ * iterated without the camera rig, the HUD or the other six stations in the way. It is a
+ * development surface, not a public page — it renders the real station in the real shell.
+ *
+ * `noindex` because a half-built station should never turn up in search results.
+ */
+import VisualPreview from '../../scenes/02-visual/Preview.jsx';
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>02 Visual — scene preview</title>
+    <link rel="icon" href="/portfolio/favicon.ico" />
+  </head>
+
+  <body>
+    <VisualPreview client:only="react" />
+
+    <main class="preview">
+      <p class="preview__tag">02 · Visual</p>
+      <p class="preview__note">
+        Scene preview. The image field drifts away from the camera and wraps at the far edge.
+      </p>
+      <a class="preview__back" href="/portfolio/">← back to the universe</a>
+    </main>
+
+    <style>
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: #05070b;
+        color: #e3e6eb;
+        font-family: ui-sans-serif, -apple-system, "Segoe UI", "Noto Sans SC", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .world { position: fixed; inset: 0; z-index: 0; }
+
+      .preview {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        gap: 0.4rem;
+        padding: 1.25rem;
+        pointer-events: none;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+        color: #8c93a0;
+      }
+
+      .preview__tag {
+        margin: 0;
+        color: #4fd1c5;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+      }
+
+      .preview__note { margin: 0; }
+
+      .preview__back {
+        pointer-events: auto;
+        color: #8c93a0;
+        text-decoration: none;
+        border-bottom: 1px solid rgb(227 230 235 / 0.25);
+        justify-self: start;
+      }
+
+      .preview__back:hover { color: #e3e6eb; }
+    </style>
+  </body>
+</html>

@@ -69,11 +69,18 @@ function serve() {
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
       res.end(body);
     } catch {
+      // Astro's default output is a DIRECTORY per route (/scene/02/index.html), so a request
+      // without a trailing slash has to be retried as one before falling back to the shell.
       try {
         res.writeHead(200, { 'content-type': TYPES['.html'] });
-        res.end(await readFile(join(DIST, 'index.html')));
+        res.end(await readFile(join(file, 'index.html')));
       } catch {
-        res.writeHead(404).end('not found');
+        try {
+          res.writeHead(200, { 'content-type': TYPES['.html'] });
+          res.end(await readFile(join(DIST, 'index.html')));
+        } catch {
+          res.writeHead(404).end('not found');
+        }
       }
     }
   });
@@ -145,8 +152,10 @@ async function sampleCanvas(page, grid = 96) {
 }
 
 const shots = [
-  { name: 'identity-1280', width: 1280, height: 800 },
-  { name: 'identity-phone', width: 390, height: 844, isMobile: true },
+  { name: 'identity-1280', path: '/', width: 1280, height: 800 },
+  { name: 'identity-phone', path: '/', width: 390, height: 844, isMobile: true },
+  { name: 'visual-1280', path: '/scene/02', width: 1280, height: 800 },
+  { name: 'visual-phone', path: '/scene/02', width: 390, height: 844, isMobile: true },
 ];
 
 const problems = [];
@@ -182,7 +191,7 @@ for (const shot of shots) {
   const startedAt = Date.now();
   // ?capture=1 asks the renderer to preserve its drawing buffer; without it a read from
   // outside the frame is transparent black and indistinguishable from a broken scene.
-  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1`, { waitUntil: 'load' });
+  await page.goto(`http://127.0.0.1:${port}${BASE}${shot.path}?capture=1`, { waitUntil: 'load' });
 
   let mode = null;
   try {
@@ -197,13 +206,44 @@ for (const shot of shots) {
   }
   const ms = Date.now() - startedAt;
 
-  await page.waitForTimeout(900); // let a few animation frames land
+  await page.waitForTimeout(1200); // let textures decode and a few frames land
+
+  /*
+   * Frame timing from inside the page. SwiftShader is not a GPU, so this is a FLOOR, not a
+   * prediction of real-device performance — but a scene that takes 80 ms per frame here is
+   * certainly too heavy, and that is worth failing on.
+   */
+  const perf = await page.evaluate(async () => {
+    const times = [];
+    await new Promise((done) => {
+      let last = performance.now();
+      let n = 0;
+      const tick = (now) => {
+        times.push(now - last);
+        last = now;
+        n += 1;
+        if (n < 60) requestAnimationFrame(tick); else done();
+      };
+      requestAnimationFrame(tick);
+    });
+    const sorted = [...times].sort((a, b) => a - b);
+    const sum = times.reduce((a, b) => a + b, 0);
+    return {
+      fps: Math.round((1000 / (sum / times.length)) * 10) / 10,
+      medianMs: Math.round(sorted[Math.floor(sorted.length / 2)] * 10) / 10,
+      p95Ms: Math.round(sorted[Math.floor(sorted.length * 0.95)] * 10) / 10,
+    };
+  });
+
+  const sceneStats = await page.evaluate(() => window.__sceneStats ?? null);
   const sample = await sampleCanvas(page);
   const file = join(OUT, `${shot.name}.png`);
   await page.screenshot({ path: file });
 
-  results.push({ shot: shot.name, mode, ms, sample });
-  console.log(`\n${shot.name}  mode=${mode}  ${ms}ms  sample: ${JSON.stringify(sample)}`);
+  results.push({ shot: shot.name, mode, ms, sample, perf, sceneStats });
+  console.log(`\n${shot.name}  mode=${mode}  boot=${ms}ms  ${perf.fps}fps (median ${perf.medianMs}ms, p95 ${perf.p95Ms}ms)`);
+  console.log(`  sample: ${JSON.stringify(sample)}`);
+  if (sceneStats) console.log(`  scene : ${JSON.stringify(sceneStats)}`);
 
   if (mode !== '3d') problems.push(`${shot.name}: mode is "${mode}", expected "3d"`);
   if (!sample || sample.error) {
@@ -215,6 +255,14 @@ for (const shot of shots) {
       problems.push(`${shot.name}: centre does not differ from border (contrast ${sample.contrast}) — subject may not be in frame`);
     }
   }
+  if (shot.path === '/scene/02') {
+    if (!sceneStats) {
+      problems.push(`${shot.name}: no __sceneStats — the capture probe is missing`);
+    } else if (sceneStats.loaded !== sceneStats.declared) {
+      problems.push(`${shot.name}: only ${sceneStats.loaded}/${sceneStats.declared} photographs loaded`);
+    }
+  }
+  if (perf.fps < 20) problems.push(`${shot.name}: ${perf.fps}fps under SwiftShader — too heavy`);
   for (const err of errors.slice(0, 5)) problems.push(`${shot.name} console: ${err}`);
 
   await context.close();
