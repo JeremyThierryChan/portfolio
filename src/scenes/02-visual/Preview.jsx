@@ -16,6 +16,7 @@ export default function VisualPreview() {
     <World
       camera={{ position: [0, 0, 2.6], fov: 55, near: 0.1, far: 80 }}
       fog={[7, 24]}
+      rig={false}
     >
       <Visual />
     </World>

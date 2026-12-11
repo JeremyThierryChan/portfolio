@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { moodForDate } from './palette.js';
+import CameraRig from './CameraRig.jsx';
 
 /**
  * The world shell: capability detection, one canvas, palette, fog, lights, pointer lean.
@@ -75,6 +76,12 @@ export default function World({
   children,
   camera = { position: [0, 0, 4.0], fov: 42, near: 0.1, far: 60 },
   fog = [6, 16],
+  /*
+   * `rig` defaults ON: the real experience is travelled, not looked at. A station preview
+   * passes rig={false} to get the old pointer-lean-only camera, because a preview that
+   * hijacks the visitor's scroll is not a preview of a station — it is a preview of the route.
+   */
+  rig = true,
 }) {
   const [mode, setMode] = useState('pending');
 
@@ -126,7 +133,7 @@ export default function World({
         <fog attach="fog" args={[mood.background, fog[0], fog[1]]} />
         <ambientLight intensity={0.55} />
         <PointerLight mood={mood} />
-        <PointerRig reduced={reduced} base={base} />
+        {rig ? <CameraRig reduced={reduced} /> : <PointerRig reduced={reduced} base={base} />}
         {typeof children === 'function' ? children({ mood, reduced }) : children}
       </Canvas>
     </div>

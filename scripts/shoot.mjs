@@ -151,11 +151,17 @@ async function sampleCanvas(page, grid = 96) {
   }, grid);
 }
 
+/*
+ * `scroll` is a fraction of the scrollable height, and `expect` is the station the HUD should
+ * report once the camera has settled there. Together they verify the load-bearing claim of the
+ * whole site — that scrolling MOVES you — rather than photographing the front door twice.
+ */
 const shots = [
-  { name: 'identity-1280', path: '/', width: 1280, height: 800 },
-  { name: 'identity-phone', path: '/', width: 390, height: 844, isMobile: true },
-  { name: 'visual-1280', path: '/scene/02', width: 1280, height: 800 },
-  { name: 'visual-phone', path: '/scene/02', width: 390, height: 844, isMobile: true },
+  { name: 'identity-1280', path: '/', scroll: 0, expect: '00', width: 1280, height: 800 },
+  { name: 'identity-phone', path: '/', scroll: 0, expect: '00', width: 390, height: 844, isMobile: true },
+  { name: 'visual-1280', path: '/', scroll: 1, expect: '02', width: 1280, height: 800 },
+  { name: 'visual-phone', path: '/', scroll: 1, expect: '02', width: 390, height: 844, isMobile: true },
+  { name: 'preview-02', path: '/scene/02', width: 1280, height: 800 },
 ];
 
 const problems = [];
@@ -206,7 +212,27 @@ for (const shot of shots) {
   }
   const ms = Date.now() - startedAt;
 
-  await page.waitForTimeout(1200); // let textures decode and a few frames land
+  if (shot.scroll !== undefined) {
+    await page.evaluate((fraction) => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      window.scrollTo(0, Math.round(max * fraction));
+    }, shot.scroll);
+
+    // The rig eases toward the scroll position, so jump to settle before sampling.
+    await page.waitForTimeout(1400);
+  }
+
+  // Station 02 mounts its textures on first scroll intent; wait for the probe rather than
+  // guessing at a delay, then let a few frames land.
+  if (shot.expect === '02') {
+    await page.waitForFunction(
+      () => window.__sceneStats?.loaded === window.__sceneStats?.declared,
+      null,
+      { timeout: 30000 },
+    ).catch(() => problems.push(`${shot.name}: textures never finished loading`));
+  }
+
+  await page.waitForTimeout(700); // let textures decode and a few frames land
 
   /*
    * Frame timing from inside the page. SwiftShader is not a GPU, so this is a FLOOR, not a
@@ -255,6 +281,12 @@ for (const shot of shots) {
       problems.push(`${shot.name}: centre does not differ from border (contrast ${sample.contrast}) — subject may not be in frame`);
     }
   }
+  const station = await page.evaluate(() => document.documentElement.dataset.station ?? null);
+  if (shot.expect && station !== shot.expect) {
+    problems.push(`${shot.name}: station is "${station}", expected "${shot.expect}"`);
+  }
+  console.log(`  station: ${station ?? '(none)'}`);
+
   if (shot.path === '/scene/02') {
     if (!sceneStats) {
       problems.push(`${shot.name}: no __sceneStats — the capture probe is missing`);

@@ -64,6 +64,11 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
         </dl>
       </section>
 
+      <p class="hud" aria-hidden="true">
+        <span class="hud__item" data-hud="00">00 · Identity</span>
+        <span class="hud__item" data-hud="02">02 · Visual</span>
+      </p>
+
       <p class="scroll-hint" aria-hidden="true">Scroll to move</p>
     </main>
 
@@ -95,7 +100,7 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
 
       body {
         /* Tall enough that scrolling exists and the motion law has something to read. */
-        min-height: 220vh;
+        min-height: 340vh;
       }
 
       .world {
@@ -196,6 +201,51 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
       html[data-render='fallback'] .stage {
         background: var(--bg);
       }
+
+      /*
+       * Station handover, in CSS.
+       *
+       * <html data-station> is written by the camera rig once per station change, and these
+       * selectors are the only consumers. Doing it here instead of in React state is what
+       * keeps a sixty-times-a-second camera loop away from the component tree.
+       */
+      .identity,
+      .stage {
+        transition: opacity 420ms ease, translate 420ms ease, background-color 420ms ease;
+      }
+
+      [data-station='02'] .identity {
+        opacity: 0;
+        translate: 0 -1rem;
+        pointer-events: none;
+      }
+
+      /* The scrim exists to separate text from geometry; with the text gone it only dims the
+         corridor, so it goes with it. */
+      [data-station='02'] .stage {
+        background: none;
+      }
+
+      .hud {
+        position: fixed;
+        right: clamp(1.25rem, 5vw, 4rem);
+        bottom: 1.5rem;
+        margin: 0;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.66rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .hud__item { display: none; }
+
+      /* No data-station yet (server HTML, or no WebGL): show the first station. */
+      .hud__item[data-hud='00'] { display: inline; }
+      [data-station='02'] .hud__item[data-hud='00'] { display: none; }
+      [data-station='02'] .hud__item[data-hud='02'] { display: inline; }
+
+      [data-station='02'] .scroll-hint { opacity: 0; }
 
       @media (prefers-reduced-motion: reduce) {
         .scroll-hint { display: none; }

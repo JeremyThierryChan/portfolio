@@ -55,8 +55,9 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.pw-browsers" npx playwright install chromium
 - ✅ 视觉自检可用（像素级断言）
 - ✅ 首站 **00 Identity**：线框二十面体 + 内核 + 点云，转速由滚动速度驱动
 - ✅ 第二站 **02 Visual**：32 张照片的纵深走廊，缓慢后退、远端雾化、越界回卷。独立预览页 `/portfolio/scene/02`
+- ✅ **相机轨道**：滚动 = 沿样条位移，站点按 `data-station` 交接（CSS 驱动，相机循环不碰组件树）
 - ⬜ 01 Creation / 04 Language / 05 Exploration / 06 Archive
-- ⬜ 滚动驱动的相机与站点整合（现在每站只能单独看）
+- ⬜ 站点间转场、HUD 进度、键盘探索模式、移动端降级链
 - ⬜ 03 Sound（**按决定暂不做**）
 - ⬜ Rapier 物理（只计划用在 01 Creation）
 
