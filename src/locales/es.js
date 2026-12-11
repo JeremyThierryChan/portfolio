@@ -458,8 +458,8 @@ export default {
     copyFailed: 'No se pudo copiar — selecciona la dirección a mano',
     /* Reemplazo honesto del formulario antiguo, que solo llamaba a alert() y se
        vaciaba solo, así que la gente creía haber enviado un mensaje cuando no. */
-    formUnavailableTitle: 'El formulario aún no está conectado',
-    formUnavailableBody: 'Este sitio no tiene servidor, así que el formulario no puede entregar ningún mensaje. El correo sí funciona ahora mismo — abre tu cliente de correo con los datos ya rellenados.',
+    formUnavailableTitle: 'Este formulario abre tu propio correo',
+    formUnavailableBody: 'Aquí no hay servidor: nada de lo que escribes se envía ni se guarda. Los campos solo redactan previamente el correo, que sale desde tu propia dirección.',
     composeEmail: 'Mejor escribir un correo',
     noPublicProfile: '{name} — aún sin enlace público',
     officialSite: '{name} — sitio oficial',

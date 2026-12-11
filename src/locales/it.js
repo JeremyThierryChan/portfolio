@@ -453,8 +453,8 @@ export default {
     copyFailed: 'Impossibile copiare — seleziona l’indirizzo a mano',
     /* Sostituisce onestamente il vecchio modulo, che si limitava a chiamare
        alert() e a svuotarsi: chi scriveva credeva di aver inviato un messaggio. */
-    formUnavailableTitle: 'Il modulo non è ancora collegato',
-    formUnavailableBody: 'Questo sito non ha un backend, quindi il modulo non può consegnare alcun messaggio. L’email invece funziona subito — apre il tuo programma di posta con i dettagli già compilati.',
+    formUnavailableTitle: 'Questo modulo apre il tuo programma di posta',
+    formUnavailableBody: 'Qui non c’è un server: quello che scrivi non viene inviato né salvato. I campi servono solo a precompilare l’e-mail, che parte dal tuo indirizzo.',
     composeEmail: 'Scrivimi invece un’email',
     noPublicProfile: '{name} — nessun link pubblico per ora',
     officialSite: '{name} — sito ufficiale',

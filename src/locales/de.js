@@ -455,8 +455,8 @@ export default {
     copyFailed: 'Kopieren nicht möglich — bitte die Adresse manuell markieren',
     /* Ehrlicher Ersatz für das alte Formular, das nur alert() aufrief und sich
        selbst leerte, sodass Besucher glaubten, eine Nachricht sei versendet worden. */
-    formUnavailableTitle: 'Das Formular ist noch nicht angebunden',
-    formUnavailableBody: 'Diese Website hat kein Backend, deshalb kann das Formular keine Nachricht zustellen. E-Mail funktioniert sofort — sie öffnet Ihr Mailprogramm mit den ausgefüllten Angaben.',
+    formUnavailableTitle: 'Dieses Formular öffnet Ihr eigenes Mailprogramm',
+    formUnavailableBody: 'Hier gibt es keinen Server: Was Sie eingeben, wird nicht gesendet und nicht gespeichert. Die Felder schreiben die E-Mail nur vor, damit sie von Ihrer eigenen Adresse aus ankommt.',
     composeEmail: 'Stattdessen eine E-Mail schreiben',
     noPublicProfile: '{name} — noch kein öffentlicher Link',
     officialSite: '{name} — offizielle Website',

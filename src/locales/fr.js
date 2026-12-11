@@ -458,8 +458,8 @@ export default {
     copyFailed: 'Copie impossible — sélectionnez l\'adresse à la main',
     /* Remplacement honnête de l'ancien formulaire, qui se contentait d'un alert()
        avant de se vider : les visiteurs croyaient avoir envoyé un message. */
-    formUnavailableTitle: 'Le formulaire n\'est pas encore connecté',
-    formUnavailableBody: 'Ce site n\'a pas de serveur : le formulaire ne peut donc transmettre aucun message. L\'e-mail, lui, fonctionne tout de suite — il ouvre votre logiciel de messagerie avec les informations déjà remplies.',
+    formUnavailableTitle: 'Ce formulaire ouvre votre propre messagerie',
+    formUnavailableBody: 'Il n\'y a pas de serveur ici : rien de ce que vous saisissez n\'est envoyé ni conservé. Les champs pré-écrivent simplement l\'e-mail, qui part de votre propre adresse.',
     composeEmail: 'Écrire un e-mail à la place',
     noPublicProfile: '{name} — pas encore de lien public',
     officialSite: '{name} — site officiel',
