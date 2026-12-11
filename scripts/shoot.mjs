@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 import { chromium } from '@playwright/test';
-import { STATIONS } from '../src/system/stations.js';
+import { STATIONS, progressOf } from '../src/system/stations.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = resolve(ROOT, 'dist');
@@ -200,22 +200,36 @@ async function sampleCanvas(page, grid = 96) {
  * Named rather than repeated inline: the station ids are data (STATIONS), and a literal '02' in
  * two places is how a check silently keeps testing the old layout.
  */
-const storyExpectsPhotos = (shot) => shot.expect === '02';
+/**
+ * Where a given station sits along the route, derived from STATIONS.
+ *
+ * This was a literal fraction and had to be edited every time a station was added — 0.5, then
+ * 1/3, then 1/4 — each time silently re-pointing older shots at a different station. Derived
+ * once, it stops being a maintenance step.
+ */
+const scrollFor = (stationId) => {
+  const index = STATIONS.findIndex((station) => station.id === stationId);
+  if (index < 0) throw new Error(`no such station: ${stationId}`);
+  return progressOf(index);
+};
+
+const storyExpectsPhotos = (shot) => shot.station === '02';
 
 const shots = [
-  { name: 'identity-1280', path: '/', scroll: 0, expect: '00', width: 1280, height: 800 },
-  { name: 'identity-phone', path: '/', scroll: 0, expect: '00', width: 390, height: 844, isMobile: true },
-  { name: 'creation-1280', path: '/', scroll: 1 / 3, expect: '01', width: 1280, height: 800 },
-  { name: 'visual-1280', path: '/', scroll: 2 / 3, expect: '02', width: 1280, height: 800 },
-  { name: 'visual-phone', path: '/', scroll: 2 / 3, expect: '02', width: 390, height: 844, isMobile: true },
-  { name: 'exploration-1280', path: '/', scroll: 1, expect: '05', width: 1280, height: 800 },
+  { name: 'identity-1280', path: '/', station: '00', width: 1280, height: 800 },
+  { name: 'identity-phone', path: '/', station: '00', width: 390, height: 844, isMobile: true },
+  { name: 'creation-1280', path: '/', station: '01', width: 1280, height: 800 },
+  { name: 'visual-1280', path: '/', station: '02', width: 1280, height: 800 },
+  { name: 'visual-phone', path: '/', station: '02', width: 390, height: 844, isMobile: true },
+  { name: 'exploration-1280', path: '/', station: '05', width: 1280, height: 800 },
+  { name: 'archive-1280', path: '/', station: '06', width: 1280, height: 800 },
   /* Isolation shots: only one station on screen, to attribute anything unexplained. */
   /*
    * One isolation shot kept permanently: it asserts that station 05 is legible ON ITS OWN.
    * The others (solo-00/01/02) did their job — they named the station responsible for a bright
    * patch that reasoning had misattributed — and were removed once the layout was fixed.
    */
-  { name: 'solo-05', path: '/', scroll: 1, expect: '05', extra: 'solo=05', width: 1280, height: 800 },
+  { name: 'solo-05', path: '/', station: '05', extra: 'solo=05', width: 1280, height: 800 },
   { name: 'preview-02', path: '/scene/02', width: 1280, height: 800 },
 ];
 
@@ -268,11 +282,12 @@ for (const shot of shots) {
   }
   const ms = Date.now() - startedAt;
 
-  if (shot.scroll !== undefined) {
+  const targetScroll = shot.station ? scrollFor(shot.station) : shot.scroll;
+  if (targetScroll !== undefined) {
     await page.evaluate((fraction) => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       window.scrollTo(0, Math.round(max * fraction));
-    }, shot.scroll);
+    }, targetScroll);
 
     // The rig eases toward the scroll position, so jump to settle before sampling.
     await page.waitForTimeout(1400);
@@ -280,7 +295,7 @@ for (const shot of shots) {
 
   // Station 02 mounts its textures on first scroll intent; wait for the probe rather than
   // guessing at a delay, then let a few frames land.
-  if (storyExpectsPhotos(shot)) {
+  if (storyExpectsPhotos({ station: shot.station, expect: shot.station })) {
     await page.waitForFunction(
       () => window.__sceneStats?.loaded === window.__sceneStats?.declared,
       null,
@@ -348,8 +363,8 @@ for (const shot of shots) {
     }
   }
   const station = await page.evaluate(() => document.documentElement.dataset.station ?? null);
-  if (shot.expect && station !== shot.expect) {
-    problems.push(`${shot.name}: station is "${station}", expected "${shot.expect}"`);
+  if (shot.station && station !== shot.station) {
+    problems.push(`${shot.name}: station is "${station}", expected "${shot.station}"`);
   }
   console.log(`  station: ${station ?? '(none)'}`);
 
@@ -365,7 +380,15 @@ for (const shot of shots) {
    * Station 05's own probe. Fifty marks is the first station where a partial render would still
    * look busy, so the count is asserted rather than assumed.
    */
-  if (shot.expect === '05') {
+  if (shot.station === '06') {
+    const six = sceneStats?.['06'];
+    if (!six) problems.push(`${shot.name}: no station-06 probe`);
+    else if (!six.centreOnScreen) {
+      problems.push(`${shot.name}: the monolith projects off-screen at ${JSON.stringify(six.centreNdc)}`);
+    }
+  }
+
+  if (shot.station === '05') {
     const five = sceneStats?.['05'];
     if (!five) problems.push(`${shot.name}: no station-05 probe`);
     else if (five.drawn !== five.marks) {
@@ -466,9 +489,43 @@ async function checkReducedMotion() {
   await context.close();
 }
 
+/**
+ * The archive must actually open.
+ *
+ * Station 06 exists to hand the visitor to the previous version of the site. That handoff is
+ * the one thing in this project no in-browser measurement would catch: the monolith can be
+ * beautifully framed while its destination 404s, and both the raycast and the HUD link would
+ * fail silently. So the deployed path is fetched and its content inspected.
+ */
+async function checkArchiveReachable() {
+  const url = `http://127.0.0.1:${port}${BASE}/archive/`;
+  const response = await page_request(url);
+  console.log('archive:', response.status, response.bytes + ' bytes', response.hasMount ? 'has #app' : 'NO #app');
+
+  if (response.status !== 200) {
+    problems.push(`archive: ${url} returned ${response.status} — station 06's destination is dead`);
+  } else if (response.bytes < 500) {
+    problems.push(`archive: ${url} returned only ${response.bytes} bytes`);
+  } else if (!response.hasMount) {
+    problems.push('archive: the served page has no #app mount point — it is not the archived application');
+  }
+}
+
+/** Fetch a URL from the same static server the browser is using. */
+async function page_request(url) {
+  const res = await fetch(url);
+  const body = await res.text();
+  return {
+    status: res.status,
+    bytes: Buffer.byteLength(body, 'utf8'),
+    hasMount: /id="app"/.test(body),
+  };
+}
+
 if (!argv.includes('--shots-only')) {
   await checkNoWebGL();
   await checkReducedMotion();
+  await checkArchiveReachable();
 }
 
 await browser.close();

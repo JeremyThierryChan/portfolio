@@ -69,10 +69,18 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
         <span class="hud__item" data-hud="01">01 · Creation</span>
         <span class="hud__item" data-hud="02">02 · Visual</span>
         <span class="hud__item" data-hud="05">05 · Exploration</span>
+        <span class="hud__item" data-hud="06">06 · Archive</span>
       </p>
 
       <p class="scroll-hint" aria-hidden="true">Scroll to move</p>
     </main>
+
+    <!--
+      The archive's real entrance. The monolith in the scene is also clickable, but a canvas
+      raycast is invisible to keyboards and screen readers, and an archive nobody can reach is
+      not an archive. Both paths go to the same URL.
+    -->
+    <a class="archive-link" href="/portfolio/archive/">Open the archive →</a>
 
     <style>
       /*
@@ -220,7 +228,8 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
          another station's content. */
       [data-station='01'] .identity,
       [data-station='02'] .identity,
-      [data-station='05'] .identity {
+      [data-station='05'] .identity,
+      [data-station='06'] .identity {
         opacity: 0;
         translate: 0 -1rem;
         pointer-events: none;
@@ -230,7 +239,8 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
          corridor, so it goes with it. */
       [data-station='01'] .stage,
       [data-station='02'] .stage,
-      [data-station='05'] .stage {
+      [data-station='05'] .stage,
+      [data-station='06'] .stage {
         background: none;
       }
 
@@ -252,14 +262,41 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
       .hud__item[data-hud='00'] { display: inline; }
       [data-station='01'] .hud__item[data-hud='00'],
       [data-station='02'] .hud__item[data-hud='00'],
-      [data-station='05'] .hud__item[data-hud='00'] { display: none; }
+      [data-station='05'] .hud__item[data-hud='00'],
+      [data-station='06'] .hud__item[data-hud='00'] { display: none; }
       [data-station='01'] .hud__item[data-hud='01'] { display: inline; }
       [data-station='02'] .hud__item[data-hud='02'] { display: inline; }
       [data-station='05'] .hud__item[data-hud='05'] { display: inline; }
+      [data-station='06'] .hud__item[data-hud='06'] { display: inline; }
 
       [data-station='01'] .scroll-hint,
       [data-station='02'] .scroll-hint,
-      [data-station='05'] .scroll-hint { opacity: 0; }
+      [data-station='05'] .scroll-hint,
+      [data-station='06'] .scroll-hint { opacity: 0; }
+
+      /*
+       * The archive entrance. Hidden until station 06 is the one being looked at: a permanent
+       * link to a frozen copy of the site would compete with the site itself.
+       */
+      .archive-link {
+        display: none;
+        position: fixed;
+        left: clamp(1.25rem, 5vw, 4rem);
+        bottom: 1.5rem;
+        z-index: 2;
+
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--accent);
+        text-decoration: none;
+        border-bottom: 1px solid currentColor;
+        padding-block-end: 0.2rem;
+      }
+
+      [data-station='06'] .archive-link { display: inline-block; }
+      .archive-link:hover { color: var(--ink); }
 
       @media (prefers-reduced-motion: reduce) {
         .scroll-hint { display: none; }

@@ -87,6 +87,19 @@ export const STATIONS = [
     view: [-26, 4, -42.5],
     target: [-26, 4, -56],
     origin: [-26, 4, -48],
+    arc: 1.2,
+  },
+  {
+    id: '06',
+    label: 'Archive',
+    /*
+     * The only station not on the line the others trace: further out, on the far side, because
+     * an archive should take some travelling to reach. Its subject is the previous version of
+     * the whole site, so it sits furthest from the entry.
+     */
+    view: [0, 3, -70],
+    target: [0, 3, -78],
+    origin: [0, 3, -76],
     /* Last station: no segment leaves it. */
     arc: 0,
   },

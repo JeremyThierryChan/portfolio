@@ -58,7 +58,9 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.pw-browsers" npx playwright install chromium
 - ✅ **相机轨道**：滚动 = 站点之间位移，段内插值 + 拱高，到达精确；站点按 `data-station` 交接（CSS 驱动）
 - ✅ **按距离挂载**：站点只在相机靠近时绘制，避免不同站的内容互相穿帮
 - ✅ 01 Creation（25 块按 tier 分三层壳）· 05 Exploration（50 条时间线绕成螺旋）
-- ⬜ 04 Language / 06 Archive
+- ✅ 06 Archive（静止的方碑 + 旧站配色碎片；**点击或键盘链接进入 /portfolio/archive/**）
+- ✅ 归档可达性已被验证：`/portfolio/archive/` 返回 200 且含旧站挂载点
+- ⬜ 04 Language
 - ⬜ 站点间转场、HUD 进度、键盘探索模式、移动端降级链
 - ⬜ 03 Sound（**按决定暂不做**）
 - ⬜ Rapier 物理（只计划用在 01 Creation）
