@@ -28,7 +28,6 @@ const { testimonials } = useContent();
       :overline="t('testimonials.overline')"
       :title="t('testimonials.title')"
       :lede="t('testimonials.lede')"
-      :meta="t('common.showing', { count: testimonials.length, total: testimonials.length })"
     />
 
     <ul class="testimonials">

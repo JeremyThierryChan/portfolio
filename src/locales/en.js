@@ -153,7 +153,7 @@ export default {
   about: {
     overline: 'About',
     title: 'About Me',
-    subtitle: 'Who Am I?',
+    subtitle: 'How I got here, what I have won, and what the people I have worked with say.',
     bio1: "Tsup! I'm Jeremy. My goal? To leave a trace of elegance in a world that's constantly rushing toward the next big thing. I think life is far too precious to spend doing things you don't love, just for things you don't need, to impress people you don't know. Call me idealistic, but I'd rather be broke and inspired than rich and bored. (Though I wouldn't mind being inspired and comfortable, let's be honest.)",
     bio2: 'Explore more about me below.',
     timelineTitle: 'My Timeline',
@@ -476,8 +476,15 @@ export default {
     copyFailed: 'Could not copy — select the address manually',
     /* Honest replacement for the old form, which only called alert() and cleared
        itself, so visitors believed a message had been sent when nothing was. */
-    formUnavailableTitle: 'The form is not connected yet',
-    formUnavailableBody: 'This site has no backend, so the form cannot deliver a message. Email works right now — it opens your mail client with the details filled in.',
+    /*
+     * The form is NOT broken: submit() builds a mailto: URL and opens it, so filling the
+     * fields pre-writes the message. The old copy ("the form is not connected yet") told
+     * visitors a working feature was dead, which is the worst of both — apologetic AND
+     * wrong. This states what actually happens, and the no-server rule is a privacy point
+     * rather than a limitation.
+     */
+    formUnavailableTitle: 'This form opens your own mail app',
+    formUnavailableBody: 'There is no server here: nothing you type is sent to or stored by this site. The fields just pre-write the email, so it arrives from your own address.',
     composeEmail: 'Write an email instead',
     noPublicProfile: '{name} — no public link yet',
     officialSite: '{name} — official site',

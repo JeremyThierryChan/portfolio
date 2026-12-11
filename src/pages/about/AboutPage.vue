@@ -62,11 +62,15 @@ const items = computed(() => [
 
 <template>
   <PageShell>
+    <!--
+      No `meta` here. This page used to print the TIMELINE's count ("50 entries"), which
+      counts something it does not show — a copy-paste from TimelinePage. Every other page's
+      meta counts the thing on that page, and this one has no single such thing.
+    -->
     <PageHeader
       :overline="t('about.overline')"
       :title="t('about.title')"
       :lede="t('about.subtitle')"
-      :meta="t('timeline.countLabel', { count: timeline.length })"
     />
 
     <div class="bio">
