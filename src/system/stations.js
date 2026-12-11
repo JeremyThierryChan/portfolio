@@ -1,59 +1,115 @@
 /**
- * The spatial layout of the universe.
+ * The spatial layout of the universe, and the arithmetic that turns scroll into travel.
  *
- * Two things live here, and they are deliberately separate:
+ * THE MODEL. A station is a place with three coordinates attached to it:
  *
- *   PATH     the camera's route through the world, as control points of a Catmull-Rom curve.
- *   STATIONS where the destinations are along that route, as `at` in 0..1.
+ *   view    where the camera sits when the station is being looked at
+ *   target  what the camera aims at from there
+ *   origin  where the station's own content lives in world space
  *
- * Keeping them apart matters because the route will need shape that no station occupies — the
- * camera has to climb OVER station 00 rather than fly through it. Station 00's core is a solid
- * octahedron at the origin; a straight line from its viewing position to station 02's would
- * pass through that core and the visitor would watch the inside of a mesh. The middle control
- * point is there for that reason alone.
+ * `origin` and `view` are usually NOT the same point: you stand back from what you are looking
+ * at. Keeping them separate is what lets a station be re-staged — move its content without
+ * moving the viewpoint, or vice versa.
  *
- * Only two stations exist so far. The shape is already the shape seven will use: add a station
- * with an `at`, and add route control points if it needs to be approached from an angle.
+ * WHY SEGMENTS AND NOT A SINGLE CURVE. The first version ran a Catmull-Rom through all the
+ * camera positions and mapped scroll to ARC LENGTH. That worked with two stations, where the
+ * curve's midpoint and the parameterisation's midpoint coincide by symmetry — and breaks at
+ * three, because arc length and station index stop agreeing, so the camera arrives somewhere
+ * other than the station's viewpoint while the HUD says "station 01". The bug would have been
+ * invisible until a third station existed, which is exactly when it did.
+ *
+ * So progress is segment-based: station i sits at exactly i / (stations - 1). Inside a segment,
+ * position and target are linearly interpolated and a vertical arc is added, because a straight
+ * line would pass THROUGH station 00's solid core instead of clearing it. The arc height is
+ * per-segment data (`arc`) for that reason.
+ *
+ * This trades a curvy spine for an exact one. Exact wins: a visitor should arrive where the
+ * label says, and the arc provides the curvature that actually matters.
  */
 
-export const PATH = {
-  /** Camera positions, in order. The curve passes through every one of them. */
-  position: [
-    [0, 0, 4], // 00 — in front of the ring
-    [1.2, 2.6, -8], // climb over the ring instead of through it
-    [3.6, 0, -21.4], // 02 — at the mouth of the image corridor
-  ],
-  /** What the camera looks at, matched index-for-index with `position`. */
-  target: [
-    [0, 0, 0],
-    [1.6, 1.4, -12],
-    [3.6, 0, -28],
-  ],
-};
+const copy = (a) => [a[0], a[1], a[2]];
 
 export const STATIONS = [
   {
     id: '00',
     label: 'Identity',
-    at: 0,
-    /** Where the station's own content sits in world space. */
+    view: [0, 0, 4],
+    target: [0, 0, 0],
     origin: [0, 0, 0],
+    /*
+     * Arc for the segment LEAVING this station. 2.4 clears station 00's core (radius 0.62 at
+     * the origin) and its outer lattice (radius 1.7) with room to spare: the camera rises over
+     * the ring rather than through it.
+     */
+    arc: 2.4,
+  },
+  {
+    id: '01',
+    label: 'Creation',
+    /*
+     * 6.5 units back, not 4. The outer shell of project blocks sits at radius 2.75, and at four
+     * units the visible half-height is about 1.5 — a third of the work would be off-screen at
+     * the one station whose job is to show the work.
+     */
+    view: [6, 1.2, -3],
+    target: [6, 1.2, -11],
+    origin: [6, 1.2, -11],
+    arc: 1.2,
   },
   {
     id: '02',
     label: 'Visual',
-    at: 1,
+    view: [3.6, 0, -21.4],
+    target: [3.6, 0, -28],
     origin: [3.6, 0, -24],
+    /* Last station: no segment leaves it. */
+    arc: 0,
   },
 ];
 
-/** The station whose view the camera is closest to, for the HUD and the content switch. */
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/** The progress at which station `index` is reached, exactly. */
+export function progressOf(index) {
+  return STATIONS.length === 1 ? 0 : index / (STATIONS.length - 1);
+}
+
+/**
+ * Camera position and aim for a progress in 0..1.
+ *
+ * Returns plain arrays rather than THREE.Vector3 so this module stays testable in Node without
+ * a renderer — the rig copies them into vectors once per frame.
+ */
+export function sampleRoute(progress) {
+  const p = clamp01(progress);
+  const count = STATIONS.length;
+  if (count === 1) return { position: copy(STATIONS[0].view), target: copy(STATIONS[0].target) };
+
+  const scaled = p * (count - 1);
+  const index = Math.min(Math.floor(scaled), count - 2);
+  const u = scaled - index;
+
+  const from = STATIONS[index];
+  const to = STATIONS[index + 1];
+
+  return {
+    position: [
+      lerp(from.view[0], to.view[0], u),
+      lerp(from.view[1], to.view[1], u) + Math.sin(Math.PI * u) * (from.arc ?? 0),
+      lerp(from.view[2], to.view[2], u),
+    ],
+    target: [
+      lerp(from.target[0], to.target[0], u),
+      lerp(from.target[1], to.target[1], u),
+      lerp(from.target[2], to.target[2], u),
+    ],
+  };
+}
+
+/** The station a progress belongs to: the nearest, which with even spacing is the nearest index. */
 export function stationAt(progress) {
-  let best = STATIONS[0];
-  let bestDistance = Infinity;
-  for (const station of STATIONS) {
-    const distance = Math.abs(progress - station.at);
-    if (distance < bestDistance) { best = station; bestDistance = distance; }
-  }
-  return best;
+  const count = STATIONS.length;
+  const index = Math.min(count - 1, Math.max(0, Math.round(clamp01(progress) * (count - 1))));
+  return STATIONS[index];
 }

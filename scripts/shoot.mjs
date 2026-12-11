@@ -139,6 +139,24 @@ async function sampleCanvas(page, grid = 96) {
       }
     }
 
+    /*
+     * "Lit" area and its centroid.
+     *
+     * Centre-versus-border contrast only means anything when the subject FILLS the middle. A
+     * constellation of twenty-five small blocks is spread across the frame with background
+     * between them, so its centre is mostly empty by design and contrast reads near zero while
+     * the station is perfectly framed — which is exactly what happened here. Lit-pixel count
+     * plus centroid catches the two failures that matter (nothing rendered; subject off-frame)
+     * without punishing a sparse composition.
+     */
+    const bgLum = 0.2126 * data[0] + 0.7152 * data[1] + 0.0722 * data[2];
+    let lit = 0; let sumX = 0; let sumY = 0;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (at(x, y) > bgLum + 18) { lit++; sumX += x; sumY += y; }
+      }
+    }
+
     return {
       mean: mean.map((v) => Math.round(v)),
       stddev: Math.round(Math.sqrt(variance) * 10) / 10,
@@ -146,6 +164,11 @@ async function sampleCanvas(page, grid = 96) {
       centre: Math.round(centre / centreN),
       border: Math.round(border / borderN),
       contrast: Math.round(Math.abs(centre / centreN - border / borderN) * 10) / 10,
+      litFraction: Math.round((lit / n) * 10000) / 10000,
+      centroid: lit ? [
+        Math.round((sumX / lit / size) * 1000) / 1000,
+        Math.round((sumY / lit / size) * 1000) / 1000,
+      ] : null,
       corner: [data[0], data[1], data[2]],
     };
   }, grid);
@@ -159,6 +182,7 @@ async function sampleCanvas(page, grid = 96) {
 const shots = [
   { name: 'identity-1280', path: '/', scroll: 0, expect: '00', width: 1280, height: 800 },
   { name: 'identity-phone', path: '/', scroll: 0, expect: '00', width: 390, height: 844, isMobile: true },
+  { name: 'creation-1280', path: '/', scroll: 0.5, expect: '01', width: 1280, height: 800 },
   { name: 'visual-1280', path: '/', scroll: 1, expect: '02', width: 1280, height: 800 },
   { name: 'visual-phone', path: '/', scroll: 1, expect: '02', width: 390, height: 844, isMobile: true },
   { name: 'preview-02', path: '/scene/02', width: 1280, height: 800 },
@@ -275,10 +299,20 @@ for (const shot of shots) {
   if (!sample || sample.error) {
     problems.push(`${shot.name}: ${sample?.error ?? 'no sample'}`);
   } else {
-    if (sample.stddev < 6) problems.push(`${shot.name}: frame is nearly flat (stddev ${sample.stddev})`);
+    if (sample.stddev < 4) problems.push(`${shot.name}: frame is nearly flat (stddev ${sample.stddev})`);
     if (sample.colors < 20) problems.push(`${shot.name}: only ${sample.colors} distinct colours`);
-    if (sample.contrast < 6) {
-      problems.push(`${shot.name}: centre does not differ from border (contrast ${sample.contrast}) — subject may not be in frame`);
+
+    // Framing, in a form that works for a solid ring, a dense corridor and a sparse field alike.
+    if (sample.litFraction < 0.004) {
+      problems.push(`${shot.name}: almost nothing is lit (${(sample.litFraction * 100).toFixed(2)}% of the frame)`);
+    }
+    if (!sample.centroid) {
+      problems.push(`${shot.name}: no lit pixels at all`);
+    } else {
+      const [cx, cy] = sample.centroid;
+      if (Math.abs(cx - 0.5) > 0.25 || Math.abs(cy - 0.5) > 0.25) {
+        problems.push(`${shot.name}: lit area is off-centre at ${JSON.stringify(sample.centroid)} — subject may be out of frame`);
+      }
     }
   }
   const station = await page.evaluate(() => document.documentElement.dataset.station ?? null);

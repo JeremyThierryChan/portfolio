@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import World from './World.jsx';
 import Identity from '../scenes/00-identity/Identity.jsx';
+import Creation from '../scenes/01-creation/Creation.jsx';
 import Visual from '../scenes/02-visual/Visual.jsx';
 import { STATIONS } from './stations.js';
 
@@ -46,6 +47,10 @@ export default function Experience() {
         <>
           <group position={originOf('00')}>
             <Identity mood={mood} reduced={reduced} />
+          </group>
+
+          <group position={originOf('01')}>
+            <Creation mood={mood} reduced={reduced} />
           </group>
 
           {showVisual && (
