@@ -329,6 +329,7 @@ export default {
     specShutter: 'Shutter',
     specIso: 'ISO',
     specDate: 'Taken',
+    specEdited: 'Edited',
     yearLabel: 'Year',
     locationLabel: 'Location',
     openPhoto: 'View photo',

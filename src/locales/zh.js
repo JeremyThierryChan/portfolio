@@ -323,6 +323,7 @@ export default {
     specShutter: '快门',
     specIso: 'ISO',
     specDate: '拍摄日期',
+    specEdited: '编辑日期',
     yearLabel: '年份',
     locationLabel: '地点',
     openPhoto: '查看照片',

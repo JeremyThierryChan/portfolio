@@ -6,15 +6,22 @@
  * deletes any generated file in `public/photos/` that is no longer referenced, so a manual
  * edit here is lost on the next run.
  *
- * Structure: id, takenAt, image, thumb, imageStatus, width, height, spec.
+ * Structure: id, editedAt, takenAt, image, thumb, imageStatus, width, height, spec.
  * Copy: `i18n.<locale>.title` only.
  *
- * TODO(verify) — the titles are the capture date, because a title is the owner's words and
- * this script must not invent one. Nothing on the site is wrong as a result: the spec panel
- * is the substance of each entry. Give the photographs names and this becomes a finished
- * gallery.
+ * NAMING USES THE EDIT DATE (owner's instruction). `editedAt` is the file's modification
+ * time in local time, which is what Finder shows as "Date Modified". The EXIF `DateTime`
+ * tag is NOT used for this: it is defined as a modification timestamp but cameras write it
+ * as the capture time — it matched the capture timestamp on 28 of these photographs.
  *
- * `spec` fields are independently nullable on purpose. One of these photographs has
+ * A filesystem timestamp is not intrinsic to the file, so copying or restoring the folder
+ * can change these dates. That is the one caveat of this scheme.
+ *
+ * TODO(verify) — the titles are the edit date plus a per-day sequence, because a title is
+ * the owner's words and this script must not invent one. The spec panel is the substance of
+ * each entry, so nothing on the site is wrong as a result; it simply is not yet named.
+ *
+ * `spec` fields are independently nullable EXCEPT `edited`. One of these photographs has
  * aperture, shutter and ISO but no body, lens or capture date in its EXIF, so every reader
  * must degrade to "not recorded" per row instead of printing an empty cell or a placeholder
  * character.
@@ -24,551 +31,22 @@ export const photos = [
   {
     id: 'p001',
     /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
      */
-    takenAt: "2026:07:29 11:39:56",
+    editedAt: "2026-12-10",
+    takenAt: "2026:12:10 15:28:16",
     image: "photos/p001-large.jpg",
     thumb: "photos/p001-thumb.jpg",
     imageStatus: 'real',
-    width: 1182,
-    height: 665,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Canon EOS 600D",
-      lens: "EF-S18-55mm f/3.5-5.6 IS II",
-      focal: "55 mm",
-      focal35: null,
-      aperture: "f/5.6",
-      shutter: "1/100 s",
-      iso: "100",
-      date: "2026-07-29",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-07-29" },
-      zh: { title: "2026-07-29" },
-    },
-  },
-
-  {
-    id: 'p002',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:07:29 11:57:11",
-    image: "photos/p002-large.jpg",
-    thumb: "photos/p002-thumb.jpg",
-    imageStatus: 'real',
-    width: 1182,
-    height: 665,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Canon EOS 600D",
-      lens: "EF-S18-55mm f/3.5-5.6 IS II",
-      focal: "25 mm",
-      focal35: null,
-      aperture: "f/4",
-      shutter: "1/1000 s",
-      iso: "100",
-      date: "2026-07-29",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-07-29" },
-      zh: { title: "2026-07-29" },
-    },
-  },
-
-  {
-    id: 'p003',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:07:29 12:03:07",
-    image: "photos/p003-large.jpg",
-    thumb: "photos/p003-thumb.jpg",
-    imageStatus: 'real',
-    width: 886,
-    height: 886,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Canon EOS 600D",
-      lens: "EF-S18-55mm f/3.5-5.6 IS II",
-      focal: "55 mm",
-      focal35: null,
-      aperture: "f/5.6",
-      shutter: "1/200 s",
-      iso: "100",
-      date: "2026-07-29",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-07-29" },
-      zh: { title: "2026-07-29" },
-    },
-  },
-
-  {
-    id: 'p004',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:07:29 12:15:53",
-    image: "photos/p004-large.jpg",
-    thumb: "photos/p004-thumb.jpg",
-    imageStatus: 'real',
-    width: 724,
-    height: 1086,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Canon EOS 600D",
-      lens: "EF-S18-55mm f/3.5-5.6 IS II",
-      focal: "55 mm",
-      focal35: null,
-      aperture: "f/5.6",
-      shutter: "1/100 s",
-      iso: "400",
-      date: "2026-07-29",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-07-29" },
-      zh: { title: "2026-07-29" },
-    },
-  },
-
-  {
-    id: 'p005',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:08:02 10:15:49",
-    image: "photos/p005-large.jpg",
-    thumb: "photos/p005-thumb.jpg",
-    imageStatus: 'real',
-    width: 1182,
-    height: 665,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Canon EOS 600D",
-      lens: "EF-S18-200mm f/3.5-5.6 IS",
-      focal: "145 mm",
-      focal35: null,
-      aperture: "f/5.6",
-      shutter: "1/250 s",
-      iso: "400",
-      date: "2026-08-02",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-08-02" },
-      zh: { title: "2026-08-02" },
-    },
-  },
-
-  {
-    id: 'p006',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:08:02 10:16:37",
-    image: "photos/p006-large.jpg",
-    thumb: "photos/p006-thumb.jpg",
-    imageStatus: 'real',
     width: 1086,
     height: 724,
     /**
      * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Canon EOS 600D",
-      lens: "EF-S18-200mm f/3.5-5.6 IS",
-      focal: "80 mm",
-      focal35: null,
-      aperture: "f/5.6",
-      shutter: "1/400 s",
-      iso: "400",
-      date: "2026-08-02",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-08-02" },
-      zh: { title: "2026-08-02" },
-    },
-  },
-
-  {
-    id: 'p007',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:08:02 10:28:54",
-    image: "photos/p007-large.jpg",
-    thumb: "photos/p007-thumb.jpg",
-    imageStatus: 'real',
-    width: 1182,
-    height: 665,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Canon EOS 600D",
-      lens: "EF-S18-200mm f/3.5-5.6 IS",
-      focal: "187 mm",
-      focal35: null,
-      aperture: "f/5.6",
-      shutter: "1/1000 s",
-      iso: "100",
-      date: "2026-08-02",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-08-02" },
-      zh: { title: "2026-08-02" },
-    },
-  },
-
-  {
-    id: 'p008',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:08:02 10:29:57",
-    image: "photos/p008-large.jpg",
-    thumb: "photos/p008-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Canon EOS 600D",
-      lens: "EF-S18-200mm f/3.5-5.6 IS",
-      focal: "200 mm",
-      focal35: null,
-      aperture: "f/5.6",
-      shutter: "1/640 s",
-      iso: "100",
-      date: "2026-08-02",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-08-02" },
-      zh: { title: "2026-08-02" },
-    },
-  },
-
-  {
-    id: 'p009',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:04 00:00:55",
-    image: "photos/p009-large.jpg",
-    thumb: "photos/p009-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "135 mm",
-      focal35: "202 mm",
-      aperture: "f/5.6",
-      shutter: "1/30 s",
-      iso: "200",
-      date: "2026-12-04",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-04" },
-      zh: { title: "2026-12-04" },
-    },
-  },
-
-  {
-    id: 'p010',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:04 10:55:51",
-    image: "photos/p010-large.jpg",
-    thumb: "photos/p010-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "135 mm",
-      focal35: "202 mm",
-      aperture: "f/5.6",
-      shutter: "1/200 s",
-      iso: "2500",
-      date: "2026-12-04",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-04" },
-      zh: { title: "2026-12-04" },
-    },
-  },
-
-  {
-    id: 'p011',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:04 23:50:53",
-    image: "photos/p011-large.jpg",
-    thumb: "photos/p011-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "119 mm",
-      focal35: "178 mm",
-      aperture: "f/5.6",
-      shutter: "1/400 s",
-      iso: "2500",
-      date: "2026-12-04",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-04" },
-      zh: { title: "2026-12-04" },
-    },
-  },
-
-  {
-    id: 'p012',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:05 12:38:13",
-    image: "photos/p012-large.jpg",
-    thumb: "photos/p012-thumb.jpg",
-    imageStatus: 'real',
-    width: 886,
-    height: 886,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "135 mm",
-      focal35: "202 mm",
-      aperture: "f/5.6",
-      shutter: "1/100 s",
-      iso: "800",
-      date: "2026-12-05",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-05" },
-      zh: { title: "2026-12-05" },
-    },
-  },
-
-  {
-    id: 'p013',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:07 22:29:10",
-    image: "photos/p013-large.jpg",
-    thumb: "photos/p013-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "50 mm",
-      focal35: "75 mm",
-      aperture: "f/5",
-      shutter: "1/160 s",
-      iso: "10000",
-      date: "2026-12-07",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-07" },
-      zh: { title: "2026-12-07" },
-    },
-  },
-
-  {
-    id: 'p014',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:07 22:38:41",
-    image: "photos/p014-large.jpg",
-    thumb: "photos/p014-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "51 mm",
-      focal35: "76 mm",
-      aperture: "f/5",
-      shutter: "1/40 s",
-      iso: "2500",
-      date: "2026-12-07",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-07" },
-      zh: { title: "2026-12-07" },
-    },
-  },
-
-  {
-    id: 'p015',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:07 22:45:42",
-    image: "photos/p015-large.jpg",
-    thumb: "photos/p015-thumb.jpg",
-    imageStatus: 'real',
-    width: 1084,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
      */
     spec: {
       camera: "Sony ILCE-6700",
@@ -576,189 +54,40 @@ export const photos = [
       focal: "100 mm",
       focal35: "150 mm",
       aperture: "f/5.6",
-      shutter: "1/40 s",
-      iso: "2500",
-      date: "2026-12-07",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-07" },
-      zh: { title: "2026-12-07" },
-    },
-  },
-
-  {
-    id: 'p016',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:07 22:49:05",
-    image: "photos/p016-large.jpg",
-    thumb: "photos/p016-thumb.jpg",
-    imageStatus: 'real',
-    width: 1084,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "50 mm",
-      focal35: "75 mm",
-      aperture: "f/5",
-      shutter: "1/40 s",
-      iso: "2500",
-      date: "2026-12-07",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-07" },
-      zh: { title: "2026-12-07" },
-    },
-  },
-
-  {
-    id: 'p017',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:07 23:00:32",
-    image: "photos/p017-large.jpg",
-    thumb: "photos/p017-thumb.jpg",
-    imageStatus: 'real',
-    width: 1084,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "75 mm",
-      focal35: "112 mm",
-      aperture: "f/5.6",
-      shutter: "1/15 s",
-      iso: "2500",
-      date: "2026-12-07",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-07" },
-      zh: { title: "2026-12-07" },
-    },
-  },
-
-  {
-    id: 'p018',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:10 14:20:43",
-    image: "photos/p018-large.jpg",
-    thumb: "photos/p018-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "135 mm",
-      focal35: "202 mm",
-      aperture: "f/5.6",
       shutter: "1/500 s",
       iso: "800",
       date: "2026-12-10",
+      edited: "2026-12-10",
     },
     /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
      */
     i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
+      en: { title: "2026-12-10 · 01" },
+      zh: { title: "2026-12-10 · 01" },
     },
   },
 
   {
-    id: 'p019',
+    id: 'p002',
     /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
      */
-    takenAt: "2026:12:10 14:21:33",
-    image: "photos/p019-large.jpg",
-    thumb: "photos/p019-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "50 mm",
-      focal35: "75 mm",
-      aperture: "f/5.6",
-      shutter: "1/500 s",
-      iso: "800",
-      date: "2026-12-10",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
-    },
-  },
-
-  {
-    id: 'p020',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
+    editedAt: "2026-12-10",
     takenAt: "2026:12:10 15:24:31",
-    image: "photos/p020-large.jpg",
-    thumb: "photos/p020-thumb.jpg",
+    image: "photos/p002-large.jpg",
+    thumb: "photos/p002-thumb.jpg",
     imageStatus: 'real',
     width: 1086,
     height: 724,
     /**
      * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
      */
     spec: {
       camera: "Sony ILCE-6700",
@@ -769,414 +98,37 @@ export const photos = [
       shutter: "1/125 s",
       iso: "800",
       date: "2026-12-10",
+      edited: "2026-12-10",
     },
     /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
      */
     i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
+      en: { title: "2026-12-10 · 02" },
+      zh: { title: "2026-12-10 · 02" },
     },
   },
 
   {
-    id: 'p021',
+    id: 'p003',
     /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
      */
-    takenAt: "2026:12:10 15:25:53",
-    image: "photos/p021-large.jpg",
-    thumb: "photos/p021-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "135 mm",
-      focal35: "202 mm",
-      aperture: "f/5.6",
-      shutter: "1/500 s",
-      iso: "800",
-      date: "2026-12-10",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
-    },
-  },
-
-  {
-    id: 'p022',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:10 15:26:52",
-    image: "photos/p022-large.jpg",
-    thumb: "photos/p022-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "18 mm",
-      focal35: "27 mm",
-      aperture: "f/5.6",
-      shutter: "1/500 s",
-      iso: "800",
-      date: "2026-12-10",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
-    },
-  },
-
-  {
-    id: 'p023',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:10 15:27:14",
-    image: "photos/p023-large.jpg",
-    thumb: "photos/p023-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "34 mm",
-      focal35: "51 mm",
-      aperture: "f/5.6",
-      shutter: "1/500 s",
-      iso: "800",
-      date: "2026-12-10",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
-    },
-  },
-
-  {
-    id: 'p024',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:10 15:27:27",
-    image: "photos/p024-large.jpg",
-    thumb: "photos/p024-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "35 mm",
-      focal35: "52 mm",
-      aperture: "f/5.6",
-      shutter: "1/500 s",
-      iso: "800",
-      date: "2026-12-10",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
-    },
-  },
-
-  {
-    id: 'p025',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:10 15:28:16",
-    image: "photos/p025-large.jpg",
-    thumb: "photos/p025-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "100 mm",
-      focal35: "150 mm",
-      aperture: "f/5.6",
-      shutter: "1/500 s",
-      iso: "800",
-      date: "2026-12-10",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
-    },
-  },
-
-  {
-    id: 'p026',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:10 15:30:40",
-    image: "photos/p026-large.jpg",
-    thumb: "photos/p026-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "100 mm",
-      focal35: "150 mm",
-      aperture: "f/5.6",
-      shutter: "1/160 s",
-      iso: "320",
-      date: "2026-12-10",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
-    },
-  },
-
-  {
-    id: 'p027',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:10 15:31:01",
-    image: "photos/p027-large.jpg",
-    thumb: "photos/p027-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "71 mm",
-      focal35: "106 mm",
-      aperture: "f/5.6",
-      shutter: "1/160 s",
-      iso: "250",
-      date: "2026-12-10",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
-    },
-  },
-
-  {
-    id: 'p028',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:10 15:31:12",
-    image: "photos/p028-large.jpg",
-    thumb: "photos/p028-thumb.jpg",
-    imageStatus: 'real',
-    width: 1086,
-    height: 724,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "71 mm",
-      focal35: "106 mm",
-      aperture: "f/5.6",
-      shutter: "1/160 s",
-      iso: "250",
-      date: "2026-12-10",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
-    },
-  },
-
-  {
-    id: 'p029',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:10 15:32:58",
-    image: "photos/p029-large.jpg",
-    thumb: "photos/p029-thumb.jpg",
-    imageStatus: 'real',
-    width: 724,
-    height: 1086,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "50 mm",
-      focal35: "75 mm",
-      aperture: "f/5",
-      shutter: "1/160 s",
-      iso: "500",
-      date: "2026-12-10",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
-    },
-  },
-
-  {
-    id: 'p030',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
-    takenAt: "2026:12:10 15:33:32",
-    image: "photos/p030-large.jpg",
-    thumb: "photos/p030-thumb.jpg",
-    imageStatus: 'real',
-    width: 724,
-    height: 1086,
-    /**
-     * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
-     */
-    spec: {
-      camera: "Sony ILCE-6700",
-      lens: "E 18-135mm F3.5-5.6 OSS",
-      focal: "50 mm",
-      focal35: "75 mm",
-      aperture: "f/5",
-      shutter: "1/160 s",
-      iso: "320",
-      date: "2026-12-10",
-    },
-    /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
-     */
-    i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
-    },
-  },
-
-  {
-    id: 'p031',
-    /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
-     */
+    editedAt: "2026-12-10",
     takenAt: "2026:12:10 15:35:28",
-    image: "photos/p031-large.jpg",
-    thumb: "photos/p031-thumb.jpg",
+    image: "photos/p003-large.jpg",
+    thumb: "photos/p003-thumb.jpg",
     imageStatus: 'real',
     width: 1086,
     height: 724,
     /**
      * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
      */
     spec: {
       camera: "Sony ILCE-6700",
@@ -1187,34 +139,857 @@ export const photos = [
       shutter: "1/250 s",
       iso: "1250",
       date: "2026-12-10",
+      edited: "2026-12-10",
     },
     /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
      */
     i18n: {
-      en: { title: "2026-12-10" },
-      zh: { title: "2026-12-10" },
+      en: { title: "2026-12-10 · 03" },
+      zh: { title: "2026-12-10 · 03" },
     },
   },
 
   {
-    id: 'p032',
+    id: 'p004',
     /**
-     * Sort key from EXIF, kept so the gallery can order by capture time rather than by
-     * array position. Empty for the one photograph whose EXIF carries settings but no date.
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
      */
-    takenAt: "",
-    image: "photos/p032-large.jpg",
-    thumb: "photos/p032-thumb.jpg",
+    editedAt: "2026-12-10",
+    takenAt: "2026:12:10 15:32:58",
+    image: "photos/p004-large.jpg",
+    thumb: "photos/p004-thumb.jpg",
+    imageStatus: 'real',
+    width: 724,
+    height: 1086,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "50 mm",
+      focal35: "75 mm",
+      aperture: "f/5",
+      shutter: "1/160 s",
+      iso: "500",
+      date: "2026-12-10",
+      edited: "2026-12-10",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-10 · 04" },
+      zh: { title: "2026-12-10 · 04" },
+    },
+  },
+
+  {
+    id: 'p005',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-10",
+    takenAt: "2026:12:10 15:33:32",
+    image: "photos/p005-large.jpg",
+    thumb: "photos/p005-thumb.jpg",
+    imageStatus: 'real',
+    width: 724,
+    height: 1086,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "50 mm",
+      focal35: "75 mm",
+      aperture: "f/5",
+      shutter: "1/160 s",
+      iso: "320",
+      date: "2026-12-10",
+      edited: "2026-12-10",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-10 · 05" },
+      zh: { title: "2026-12-10 · 05" },
+    },
+  },
+
+  {
+    id: 'p006',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-10",
+    takenAt: "2026:12:10 15:31:01",
+    image: "photos/p006-large.jpg",
+    thumb: "photos/p006-thumb.jpg",
     imageStatus: 'real',
     width: 1086,
     height: 724,
     /**
      * Capture settings, formatted at import time. Every field is independently nullable:
-     * one photograph here has aperture, shutter and ISO but no body, lens or date, and
-     * rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "71 mm",
+      focal35: "106 mm",
+      aperture: "f/5.6",
+      shutter: "1/160 s",
+      iso: "250",
+      date: "2026-12-10",
+      edited: "2026-12-10",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-10 · 06" },
+      zh: { title: "2026-12-10 · 06" },
+    },
+  },
+
+  {
+    id: 'p007',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-10",
+    takenAt: "2026:12:10 15:27:27",
+    image: "photos/p007-large.jpg",
+    thumb: "photos/p007-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "35 mm",
+      focal35: "52 mm",
+      aperture: "f/5.6",
+      shutter: "1/500 s",
+      iso: "800",
+      date: "2026-12-10",
+      edited: "2026-12-10",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-10 · 07" },
+      zh: { title: "2026-12-10 · 07" },
+    },
+  },
+
+  {
+    id: 'p008',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-10",
+    takenAt: "2026:12:10 15:30:40",
+    image: "photos/p008-large.jpg",
+    thumb: "photos/p008-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "100 mm",
+      focal35: "150 mm",
+      aperture: "f/5.6",
+      shutter: "1/160 s",
+      iso: "320",
+      date: "2026-12-10",
+      edited: "2026-12-10",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-10 · 08" },
+      zh: { title: "2026-12-10 · 08" },
+    },
+  },
+
+  {
+    id: 'p009',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-10",
+    takenAt: "2026:12:10 14:20:43",
+    image: "photos/p009-large.jpg",
+    thumb: "photos/p009-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "135 mm",
+      focal35: "202 mm",
+      aperture: "f/5.6",
+      shutter: "1/500 s",
+      iso: "800",
+      date: "2026-12-10",
+      edited: "2026-12-10",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-10 · 09" },
+      zh: { title: "2026-12-10 · 09" },
+    },
+  },
+
+  {
+    id: 'p010',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-10",
+    takenAt: "2026:12:10 15:27:14",
+    image: "photos/p010-large.jpg",
+    thumb: "photos/p010-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "34 mm",
+      focal35: "51 mm",
+      aperture: "f/5.6",
+      shutter: "1/500 s",
+      iso: "800",
+      date: "2026-12-10",
+      edited: "2026-12-10",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-10 · 10" },
+      zh: { title: "2026-12-10 · 10" },
+    },
+  },
+
+  {
+    id: 'p011',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-10",
+    takenAt: "2026:12:10 15:25:53",
+    image: "photos/p011-large.jpg",
+    thumb: "photos/p011-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "135 mm",
+      focal35: "202 mm",
+      aperture: "f/5.6",
+      shutter: "1/500 s",
+      iso: "800",
+      date: "2026-12-10",
+      edited: "2026-12-10",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-10 · 11" },
+      zh: { title: "2026-12-10 · 11" },
+    },
+  },
+
+  {
+    id: 'p012',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-10",
+    takenAt: "2026:12:10 14:21:33",
+    image: "photos/p012-large.jpg",
+    thumb: "photos/p012-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "50 mm",
+      focal35: "75 mm",
+      aperture: "f/5.6",
+      shutter: "1/500 s",
+      iso: "800",
+      date: "2026-12-10",
+      edited: "2026-12-10",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-10 · 12" },
+      zh: { title: "2026-12-10 · 12" },
+    },
+  },
+
+  {
+    id: 'p013',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-10",
+    takenAt: "2026:12:10 15:31:12",
+    image: "photos/p013-large.jpg",
+    thumb: "photos/p013-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "71 mm",
+      focal35: "106 mm",
+      aperture: "f/5.6",
+      shutter: "1/160 s",
+      iso: "250",
+      date: "2026-12-10",
+      edited: "2026-12-10",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-10 · 13" },
+      zh: { title: "2026-12-10 · 13" },
+    },
+  },
+
+  {
+    id: 'p014',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-10",
+    takenAt: "2026:12:10 15:26:52",
+    image: "photos/p014-large.jpg",
+    thumb: "photos/p014-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "18 mm",
+      focal35: "27 mm",
+      aperture: "f/5.6",
+      shutter: "1/500 s",
+      iso: "800",
+      date: "2026-12-10",
+      edited: "2026-12-10",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-10 · 14" },
+      zh: { title: "2026-12-10 · 14" },
+    },
+  },
+
+  {
+    id: 'p015',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-08",
+    takenAt: "2026:12:07 22:45:42",
+    image: "photos/p015-large.jpg",
+    thumb: "photos/p015-thumb.jpg",
+    imageStatus: 'real',
+    width: 1084,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "100 mm",
+      focal35: "150 mm",
+      aperture: "f/5.6",
+      shutter: "1/40 s",
+      iso: "2500",
+      date: "2026-12-07",
+      edited: "2026-12-08",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-08 · 01" },
+      zh: { title: "2026-12-08 · 01" },
+    },
+  },
+
+  {
+    id: 'p016',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-08",
+    takenAt: "2026:12:07 23:00:32",
+    image: "photos/p016-large.jpg",
+    thumb: "photos/p016-thumb.jpg",
+    imageStatus: 'real',
+    width: 1084,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "75 mm",
+      focal35: "112 mm",
+      aperture: "f/5.6",
+      shutter: "1/15 s",
+      iso: "2500",
+      date: "2026-12-07",
+      edited: "2026-12-08",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-08 · 02" },
+      zh: { title: "2026-12-08 · 02" },
+    },
+  },
+
+  {
+    id: 'p017',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-08",
+    takenAt: "2026:12:07 22:29:10",
+    image: "photos/p017-large.jpg",
+    thumb: "photos/p017-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "50 mm",
+      focal35: "75 mm",
+      aperture: "f/5",
+      shutter: "1/160 s",
+      iso: "10000",
+      date: "2026-12-07",
+      edited: "2026-12-08",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-08 · 03" },
+      zh: { title: "2026-12-08 · 03" },
+    },
+  },
+
+  {
+    id: 'p018',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-08",
+    takenAt: "2026:12:07 22:38:41",
+    image: "photos/p018-large.jpg",
+    thumb: "photos/p018-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "51 mm",
+      focal35: "76 mm",
+      aperture: "f/5",
+      shutter: "1/40 s",
+      iso: "2500",
+      date: "2026-12-07",
+      edited: "2026-12-08",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-08 · 04" },
+      zh: { title: "2026-12-08 · 04" },
+    },
+  },
+
+  {
+    id: 'p019',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-08",
+    takenAt: "2026:12:07 22:49:05",
+    image: "photos/p019-large.jpg",
+    thumb: "photos/p019-thumb.jpg",
+    imageStatus: 'real',
+    width: 1084,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "50 mm",
+      focal35: "75 mm",
+      aperture: "f/5",
+      shutter: "1/40 s",
+      iso: "2500",
+      date: "2026-12-07",
+      edited: "2026-12-08",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-08 · 05" },
+      zh: { title: "2026-12-08 · 05" },
+    },
+  },
+
+  {
+    id: 'p020',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-05",
+    takenAt: "2026:12:04 23:50:53",
+    image: "photos/p020-large.jpg",
+    thumb: "photos/p020-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "119 mm",
+      focal35: "178 mm",
+      aperture: "f/5.6",
+      shutter: "1/400 s",
+      iso: "2500",
+      date: "2026-12-04",
+      edited: "2026-12-05",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-05 · 01" },
+      zh: { title: "2026-12-05 · 01" },
+    },
+  },
+
+  {
+    id: 'p021',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-05",
+    takenAt: "2026:12:05 12:38:13",
+    image: "photos/p021-large.jpg",
+    thumb: "photos/p021-thumb.jpg",
+    imageStatus: 'real',
+    width: 886,
+    height: 886,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "135 mm",
+      focal35: "202 mm",
+      aperture: "f/5.6",
+      shutter: "1/100 s",
+      iso: "800",
+      date: "2026-12-05",
+      edited: "2026-12-05",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-05 · 02" },
+      zh: { title: "2026-12-05 · 02" },
+    },
+  },
+
+  {
+    id: 'p022',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-04",
+    takenAt: "2026:12:04 00:00:55",
+    image: "photos/p022-large.jpg",
+    thumb: "photos/p022-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "135 mm",
+      focal35: "202 mm",
+      aperture: "f/5.6",
+      shutter: "1/30 s",
+      iso: "200",
+      date: "2026-12-04",
+      edited: "2026-12-04",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-04 · 01" },
+      zh: { title: "2026-12-04 · 01" },
+    },
+  },
+
+  {
+    id: 'p023',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-04",
+    takenAt: "2026:12:04 10:55:51",
+    image: "photos/p023-large.jpg",
+    thumb: "photos/p023-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Sony ILCE-6700",
+      lens: "E 18-135mm F3.5-5.6 OSS",
+      focal: "135 mm",
+      focal35: "202 mm",
+      aperture: "f/5.6",
+      shutter: "1/200 s",
+      iso: "2500",
+      date: "2026-12-04",
+      edited: "2026-12-04",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-04 · 02" },
+      zh: { title: "2026-12-04 · 02" },
+    },
+  },
+
+  {
+    id: 'p024',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-04",
+    takenAt: "",
+    image: "photos/p024-large.jpg",
+    thumb: "photos/p024-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
      */
     spec: {
       camera: null,
@@ -1225,15 +1000,343 @@ export const photos = [
       shutter: "1/30 s",
       iso: "800",
       date: null,
+      edited: "2026-12-04",
     },
     /*
-     * Generated from the capture date. THIS IS THE ONE FIELD TO EDIT BY HAND IF YOU WANT
-     * REAL TITLES — but edit it in the source folder's workflow and re-run, or note that a
-     * re-import overwrites this file wholesale.
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
      */
     i18n: {
-      en: { title: "" },
-      zh: { title: "" },
+      en: { title: "2026-12-04 · 03" },
+      zh: { title: "2026-12-04 · 03" },
+    },
+  },
+
+  {
+    id: 'p025',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-01",
+    takenAt: "2026:08:02 10:28:54",
+    image: "photos/p025-large.jpg",
+    thumb: "photos/p025-thumb.jpg",
+    imageStatus: 'real',
+    width: 1182,
+    height: 665,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Canon EOS 600D",
+      lens: "EF-S18-200mm f/3.5-5.6 IS",
+      focal: "187 mm",
+      focal35: null,
+      aperture: "f/5.6",
+      shutter: "1/1000 s",
+      iso: "100",
+      date: "2026-08-02",
+      edited: "2026-12-01",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-01 · 01" },
+      zh: { title: "2026-12-01 · 01" },
+    },
+  },
+
+  {
+    id: 'p026',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-01",
+    takenAt: "2026:08:02 10:16:37",
+    image: "photos/p026-large.jpg",
+    thumb: "photos/p026-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Canon EOS 600D",
+      lens: "EF-S18-200mm f/3.5-5.6 IS",
+      focal: "80 mm",
+      focal35: null,
+      aperture: "f/5.6",
+      shutter: "1/400 s",
+      iso: "400",
+      date: "2026-08-02",
+      edited: "2026-12-01",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-01 · 02" },
+      zh: { title: "2026-12-01 · 02" },
+    },
+  },
+
+  {
+    id: 'p027',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-01",
+    takenAt: "2026:08:02 10:29:57",
+    image: "photos/p027-large.jpg",
+    thumb: "photos/p027-thumb.jpg",
+    imageStatus: 'real',
+    width: 1086,
+    height: 724,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Canon EOS 600D",
+      lens: "EF-S18-200mm f/3.5-5.6 IS",
+      focal: "200 mm",
+      focal35: null,
+      aperture: "f/5.6",
+      shutter: "1/640 s",
+      iso: "100",
+      date: "2026-08-02",
+      edited: "2026-12-01",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-01 · 03" },
+      zh: { title: "2026-12-01 · 03" },
+    },
+  },
+
+  {
+    id: 'p028',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-12-01",
+    takenAt: "2026:08:02 10:15:49",
+    image: "photos/p028-large.jpg",
+    thumb: "photos/p028-thumb.jpg",
+    imageStatus: 'real',
+    width: 1182,
+    height: 665,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Canon EOS 600D",
+      lens: "EF-S18-200mm f/3.5-5.6 IS",
+      focal: "145 mm",
+      focal35: null,
+      aperture: "f/5.6",
+      shutter: "1/250 s",
+      iso: "400",
+      date: "2026-08-02",
+      edited: "2026-12-01",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-12-01 · 04" },
+      zh: { title: "2026-12-01 · 04" },
+    },
+  },
+
+  {
+    id: 'p029',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-11-27",
+    takenAt: "2026:07:29 12:03:07",
+    image: "photos/p029-large.jpg",
+    thumb: "photos/p029-thumb.jpg",
+    imageStatus: 'real',
+    width: 886,
+    height: 886,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Canon EOS 600D",
+      lens: "EF-S18-55mm f/3.5-5.6 IS II",
+      focal: "55 mm",
+      focal35: null,
+      aperture: "f/5.6",
+      shutter: "1/200 s",
+      iso: "100",
+      date: "2026-07-29",
+      edited: "2026-11-27",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-11-27 · 01" },
+      zh: { title: "2026-11-27 · 01" },
+    },
+  },
+
+  {
+    id: 'p030',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-11-27",
+    takenAt: "2026:07:29 11:57:11",
+    image: "photos/p030-large.jpg",
+    thumb: "photos/p030-thumb.jpg",
+    imageStatus: 'real',
+    width: 1182,
+    height: 665,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Canon EOS 600D",
+      lens: "EF-S18-55mm f/3.5-5.6 IS II",
+      focal: "25 mm",
+      focal35: null,
+      aperture: "f/4",
+      shutter: "1/1000 s",
+      iso: "100",
+      date: "2026-07-29",
+      edited: "2026-11-27",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-11-27 · 02" },
+      zh: { title: "2026-11-27 · 02" },
+    },
+  },
+
+  {
+    id: 'p031',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-11-27",
+    takenAt: "2026:07:29 11:39:56",
+    image: "photos/p031-large.jpg",
+    thumb: "photos/p031-thumb.jpg",
+    imageStatus: 'real',
+    width: 1182,
+    height: 665,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Canon EOS 600D",
+      lens: "EF-S18-55mm f/3.5-5.6 IS II",
+      focal: "55 mm",
+      focal35: null,
+      aperture: "f/5.6",
+      shutter: "1/100 s",
+      iso: "100",
+      date: "2026-07-29",
+      edited: "2026-11-27",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-11-27 · 03" },
+      zh: { title: "2026-11-27 · 03" },
+    },
+  },
+
+  {
+    id: 'p032',
+    /**
+     * `editedAt` is the filesystem modification date in LOCAL time — the edit date, and what
+     * the gallery sorts and names by. `takenAt` is the EXIF capture timestamp, kept only
+     * because the spec panel still shows it; empty when EXIF carried none.
+     */
+    editedAt: "2026-11-27",
+    takenAt: "2026:07:29 12:15:53",
+    image: "photos/p032-large.jpg",
+    thumb: "photos/p032-thumb.jpg",
+    imageStatus: 'real',
+    width: 724,
+    height: 1086,
+    /**
+     * Capture settings, formatted at import time. Every field is independently nullable:
+     * one photograph here has aperture, shutter and ISO but no body, lens or capture date,
+     * and rendering it must degrade to "not recorded" rather than to a wrong value or a "?".
+     * `edited` is always present — it comes from the filesystem, not from EXIF.
+     */
+    spec: {
+      camera: "Canon EOS 600D",
+      lens: "EF-S18-55mm f/3.5-5.6 IS II",
+      focal: "55 mm",
+      focal35: null,
+      aperture: "f/5.6",
+      shutter: "1/100 s",
+      iso: "400",
+      date: "2026-07-29",
+      edited: "2026-11-27",
+    },
+    /*
+     * Generated from the EDIT date, with a per-day sequence. THIS IS THE ONE FIELD TO CHANGE
+     * IF YOU WANT REAL TITLES — but note a re-import overwrites this file wholesale.
+     */
+    i18n: {
+      en: { title: "2026-11-27 · 04" },
+      zh: { title: "2026-11-27 · 04" },
     },
   },
 ];

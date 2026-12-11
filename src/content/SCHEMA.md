@@ -157,8 +157,12 @@ deletes every generated file in that folder it no longer references.
 Three consequences:
 
 - a manual edit to `photos.js` is lost on the next import;
-- `title` is the capture date, because a title is the owner's words and the importer must
-  not invent one — `spec` is the substance of each entry and is fully populated;
+- `title` is the **edit date plus a per-day sequence**, because a title is the owner's words
+  and the importer must not invent one — `spec` is the substance of each entry. The edit
+  date is the file's modification time (what Finder calls "Date Modified"), NOT the EXIF
+  `DateTime` tag: that tag is specified as a modification time but cameras write the capture
+  time into it, and it matched the capture timestamp on 28 of these 32 files. Being a
+  filesystem property, it changes if the folder is copied;
 - `spec` is nullable FIELD BY FIELD. One photograph here carries aperture, shutter and ISO
   but no body, lens or capture date, so every reader omits an absent row rather than
   rendering an empty cell or a placeholder character.

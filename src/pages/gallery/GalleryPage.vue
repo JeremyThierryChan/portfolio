@@ -101,6 +101,7 @@ const SPEC_FIELDS = [
   ['shutter', 'gallery.specShutter'],
   ['iso', 'gallery.specIso'],
   ['date', 'gallery.specDate'],
+  ['edited', 'gallery.specEdited'],
 ];
 
 function specRows(item) {

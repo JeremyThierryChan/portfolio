@@ -31,7 +31,11 @@ const TAGS = {
   exposureTime: 0x829a,
   fNumber: 0x829d,
   isoSpeed: 0x8827,
+  /** EXIF spec: "file change date and time" — the EDIT date, not the capture date. */
+  dateTime: 0x0132,
   dateTimeOriginal: 0x9003,
+  /** When the image was written out. Often identical to the capture date. */
+  dateTimeDigitized: 0x9004,
   focalLength: 0x920a,
   pixelX: 0xa002,
   pixelY: 0xa003,
@@ -183,6 +187,8 @@ export function readExif(buf) {
     exposureTime: num(TAGS.exposureTime),
     iso: num(TAGS.isoSpeed),
     takenAt: get(TAGS.dateTimeOriginal) || null,
+    editedAt: get(TAGS.dateTime) || null,
+    digitizedAt: get(TAGS.dateTimeDigitized) || null,
     orientation: num(TAGS.orientation),
     pixelWidth: num(TAGS.pixelX),
     pixelHeight: num(TAGS.pixelY),

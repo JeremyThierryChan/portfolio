@@ -145,18 +145,18 @@ export function useContent() {
     gallery: computed(() => pickAll(gallery, L.value)),
 
     /*
-     * Photographs, newest first.
+     * Photographs, most recently EDITED first.
      *
-     * Sorted on `takenAt` (read from EXIF at import time) and not on array order, because
-     * array order is an import artefact while capture order is the only order a gallery can
-     * meaningfully have. The one photograph with no capture date sinks to the end rather
-     * than being given a made-up one.
+     * Ordered by `editedAt` — the file's modification date — rather than by capture time or
+     * by array position. The owner names and browses by edit date, and array order is only an
+     * import artefact. Every entry has an `editedAt` (it comes from the filesystem, not from
+     * EXIF), so unlike the capture date there is no case that needs to sink to the bottom.
      */
     photos: computed(() => pickAll(photos, L.value).slice().sort((a, b) => {
-      if (a.takenAt === b.takenAt) return 0;
-      if (!a.takenAt) return 1;
-      if (!b.takenAt) return -1;
-      return a.takenAt < b.takenAt ? 1 : -1;
+      if (a.editedAt === b.editedAt) return 0;
+      if (!a.editedAt) return 1;
+      if (!b.editedAt) return -1;
+      return a.editedAt < b.editedAt ? 1 : -1;
     })),
     testimonials: computed(() => pickAll(testimonials, L.value)),
     posts: computed(() => pickAll(posts, L.value).slice().sort(byDateDesc)),
