@@ -53,6 +53,27 @@ jobs:
       - name: Merge the archive into the deploy
         run: node scripts/merge-archive.mjs
 
+      # The only automated protection against deploying a black rectangle. A WebGL scene can
+      # compile, mount and render nothing; no build-time check can see that, so a real browser
+      # reads pixels out of the canvas and the deploy fails if the frame is flat.
+      #
+      # It also exercises the two paths that are easiest to break and hardest to notice: no
+      # WebGL at all, and prefers-reduced-motion.
+      - name: Install the browser for the visual check
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify the experience actually renders
+        run: node scripts/shoot.mjs --no-build --out shots
+
+      # Kept even when the check fails: the screenshots are how a human diagnoses it.
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots
+          if-no-files-found: ignore
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

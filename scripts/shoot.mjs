@@ -300,6 +300,96 @@ for (const shot of shots) {
   await context.close();
 }
 
+/*
+ * ── the two promises the comments make, actually tested ──────────────────────
+ *
+ * Every file in this project claims that (a) without WebGL nothing is hidden and nothing
+ * breaks, and (b) reduced motion still travels, it just does not ease. Both were assertions
+ * in prose. They are cheap to test and expensive to be wrong about, so they are tested here.
+ */
+
+/** Load a page in a context where WebGL is unavailable. */
+async function checkNoWebGL() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await context.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function patched(type, ...rest) {
+      // Returning null for webgl is what an old browser or a blocked context does.
+      if (String(type).startsWith('webgl')) return null;
+      return original.call(this, type, ...rest);
+    };
+  });
+  const page = await context.newPage();
+  await page.goto(`http://127.0.0.1:${port}${BASE}/`, { waitUntil: 'load' });
+  await page.waitForFunction(
+    () => document.documentElement.dataset.render !== undefined,
+    null,
+    { timeout: 20000 },
+  ).catch(() => {});
+
+  const state = await page.evaluate(() => {
+    const heading = document.querySelector('h1');
+    const box = heading?.getBoundingClientRect();
+    return {
+      render: document.documentElement.dataset.render ?? null,
+      canvases: document.querySelectorAll('canvas').length,
+      heading: heading?.textContent?.trim() ?? '',
+      headingVisible: Boolean(box && box.width > 40 && box.height > 10),
+      // The static layer must still be painted, not just present in the DOM.
+      headingOpacity: heading ? Number(getComputedStyle(heading).opacity) : 0,
+    };
+  });
+
+  console.log('\nno-webgl fallback:', JSON.stringify(state));
+  if (state.render !== 'fallback') problems.push(`no-webgl: data-render is "${state.render}", expected "fallback"`);
+  if (state.canvases !== 0) problems.push(`no-webgl: ${state.canvases} canvas(es) still mounted`);
+  if (!state.headingVisible) problems.push('no-webgl: the identity heading is not visible');
+  if (state.headingOpacity < 0.9) problems.push(`no-webgl: heading opacity is ${state.headingOpacity}`);
+  if (state.heading.length < 10) problems.push('no-webgl: heading text is empty');
+
+  await context.close();
+}
+
+/** Load with prefers-reduced-motion and confirm travel still works. */
+async function checkReducedMotion() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  // emulateMedia lives on the PAGE in this Playwright version, not on the context.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1`, { waitUntil: 'load' });
+  await page.waitForFunction(
+    () => document.documentElement.dataset.render !== undefined,
+    null,
+    { timeout: 20000 },
+  ).catch(() => {});
+
+  await page.evaluate(() => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    window.scrollTo(0, max);
+  });
+  // Reduced motion sets progress directly, so a short settle is enough — if it needed a long
+  // wait, that would itself be the bug.
+  await page.waitForTimeout(400);
+
+  const state = await page.evaluate(() => ({
+    render: document.documentElement.dataset.render ?? null,
+    station: document.documentElement.dataset.station ?? null,
+  }));
+
+  console.log('reduced motion:', JSON.stringify(state));
+  if (state.render !== '3d') problems.push(`reduced-motion: data-render is "${state.render}"`);
+  if (state.station !== '02') {
+    problems.push(`reduced-motion: station is "${state.station}" after scrolling to the end — travel should still work`);
+  }
+
+  await context.close();
+}
+
+if (!argv.includes('--shots-only')) {
+  await checkNoWebGL();
+  await checkReducedMotion();
+}
+
 await browser.close();
 server.close();
 
