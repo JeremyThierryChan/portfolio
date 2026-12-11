@@ -22,19 +22,40 @@ import { resolve } from 'node:path'
  * loads the identical bundle without rewriting anything.
  */
 function ghPagesSpaFallback() {
+  // Follow the configured output rather than assuming `./dist`. The archived copy builds
+  // to `../dist-archive` so it can be merged under /portfolio/archive/, and the hardcoded
+  // path broke exactly once — on the first archive build — with ENOENT.
+  let outDir = 'dist'
   return {
     name: 'gh-pages-spa-fallback',
     apply: 'build',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir)
+    },
     closeBundle() {
-      const dist = resolve(process.cwd(), 'dist')
-      copyFileSync(resolve(dist, 'index.html'), resolve(dist, '404.html'))
+      copyFileSync(resolve(outDir, 'index.html'), resolve(outDir, '404.html'))
     },
   }
 }
 
 export default defineConfig({
   plugins: [vue(), ghPagesSpaFallback()],
-  base: '/portfolio/',
+  /*
+   * ARCHIVED COPY. This app now builds to /portfolio/archive/ — it is the frozen previous
+   * version of the site, kept reachable rather than deleted. Both the asset base and the
+   * router history base must move together; the router base is hardcoded (see
+   * src/router/index.js), so it is changed in its own commit-adjacent edit.
+   *
+   * `publicDir` points at the repository's shared public/ so the archive carries its own
+   * copy of the photographs at build time. Nothing is duplicated in git: the merge happens
+   * in dist/, which is disposable.
+   */
+  base: '/portfolio/archive/',
+  publicDir: '../public',
+  build: {
+    outDir: '../dist-archive',
+    emptyOutDir: true,
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

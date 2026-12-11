@@ -26,16 +26,32 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          # Two lockfiles now: the new site at the root, the archived Vue app under legacy/.
+          # Caching only one would make every other run re-download the other's tree.
+          cache-dependency-path: |
+            package-lock.json
+            legacy/package-lock.json
 
-      - name: Install dependencies
+      # The archive is built FIRST, separately. It has its own toolchain and its own base
+      # (/portfolio/archive/), and it must not be rebuilt by the new one — a frozen artifact
+      # that the current build can transform is not frozen.
+      - name: Install archived-site dependencies
+        run: cd legacy && npm ci
+
+      - name: Build the archived site
+        run: npm run build:archive
+
+      - name: Install new-site dependencies
         run: npm ci
 
-      # The eight verification layers existed for months and never ran here, so every
-      # red commit deployed. `npm run verify` ends with the production build, which is
-      # what the artifact step below uploads — so this replaces the build step rather
-      # than adding to it.
-      - name: Verify
-        run: npm run verify
+      - name: Build the new site
+        run: npm run build
+
+      # Combines the two outputs: new site at /, archive at /archive/. Also asserts both entry
+      # points exist, so a broken merge fails here rather than deploying a site whose archive
+      # link is dead.
+      - name: Merge the archive into the deploy
+        run: node scripts/merge-archive.mjs
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

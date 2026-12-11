@@ -1,0 +1,234 @@
+/**
+ * Render the built site in a real browser and MEASURE the frame.
+ *
+ * WHY MEASUREMENT AND NOT JUST SCREENSHOTS. A screenshot is for a human to look at; the agent
+ * doing the work here cannot view images, so a PNG on disk would prove only that a file was
+ * written. What it CAN do is read pixels out of the live canvas and reason about them
+ * numerically. That is what this does, and it catches the failure that matters most in a
+ * WebGL project: a scene that compiles, mounts, and renders a flat rectangle.
+ *
+ * The three assertions are deliberately blunt:
+ *   1. the frame varies at all             → not a solid fill (std dev > threshold)
+ *   2. the centre differs from the border  → the subject is actually in frame
+ *   3. there are many distinct colours     → geometry and anti-aliasing, not one gradient
+ *
+ * Screenshots are still written, because a human may want to look and they cost nothing.
+ *
+ * Usage:
+ *   node scripts/shoot.mjs                  → shots/<timestamp>/…
+ *   node scripts/shoot.mjs --out shots/s0   → a named directory
+ *   node scripts/shoot.mjs --no-build       → reuse the existing dist/
+ */
+import { createServer } from 'node:http';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { extname, join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+
+import { chromium } from '@playwright/test';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = resolve(ROOT, 'dist');
+const BASE = '/portfolio';
+
+const argv = process.argv.slice(2);
+const argValue = (name) => {
+  const i = argv.indexOf(name);
+  return i >= 0 ? argv[i + 1] : null;
+};
+const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+const OUT = resolve(ROOT, argValue('--out') ?? `shots/${stamp}`);
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+};
+
+/** Minimal static server that honours the deployment sub-path. */
+function serve() {
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    let pathname = decodeURIComponent(url.pathname);
+    if (!pathname.startsWith(BASE)) { res.writeHead(404).end('outside base'); return; }
+    pathname = pathname.slice(BASE.length) || '/';
+
+    let file = resolve(DIST, `.${pathname}`);
+    if (pathname.endsWith('/')) file = join(file, 'index.html');
+
+    try {
+      const body = await readFile(file);
+      res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+      res.end(body);
+    } catch {
+      try {
+        res.writeHead(200, { 'content-type': TYPES['.html'] });
+        res.end(await readFile(join(DIST, 'index.html')));
+      } catch {
+        res.writeHead(404).end('not found');
+      }
+    }
+  });
+  return new Promise((done) => {
+    server.listen(0, '127.0.0.1', () => done({ server, port: server.address().port }));
+  });
+}
+
+/**
+ * Read the canvas downsampled to a small grid and summarise it.
+ *
+ * `drawImage(webglCanvas)` is used rather than `toDataURL`, because the renderer runs with
+ * `preserveDrawingBuffer: false` (the right default) and a direct data URL would come back
+ * blank. Drawing into a 2D canvas samples the composited frame instead.
+ */
+async function sampleCanvas(page, grid = 96) {
+  return page.evaluate((size) => {
+    const canvas = document.querySelector('canvas');
+    if (!canvas) return { error: 'no canvas' };
+
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const ctx = off.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(canvas, 0, 0, size, size);
+    const { data } = ctx.getImageData(0, 0, size, size);
+
+    let sr = 0; let sg = 0; let sb = 0;
+    const colors = new Set();
+    const lum = [];
+    for (let i = 0; i < data.length; i += 4) {
+      sr += data[i]; sg += data[i + 1]; sb += data[i + 2];
+      // Quantise to 5 bits per channel so anti-aliasing noise does not inflate the count.
+      colors.add(((data[i] >> 3) << 10) | ((data[i + 1] >> 3) << 5) | (data[i + 2] >> 3));
+      lum.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
+    }
+    const n = data.length / 4;
+    const mean = [sr / n, sg / n, sb / n];
+    const meanLum = (mean[0] + mean[1] + mean[2]) / 3;
+    const variance = lum.reduce((acc, v) => acc + (v - meanLum) ** 2, 0) / n;
+
+    const at = (x, y) => {
+      const i = (y * size + x) * 4;
+      return 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+    };
+    const inner = [Math.floor(size * 0.3), Math.floor(size * 0.7)];
+    let centre = 0; let centreN = 0;
+    for (let y = inner[0]; y < inner[1]; y++) {
+      for (let x = inner[0]; x < inner[1]; x++) { centre += at(x, y); centreN++; }
+    }
+    let border = 0; let borderN = 0;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (x >= inner[0] && x < inner[1] && y >= inner[0] && y < inner[1]) continue;
+        border += at(x, y); borderN++;
+      }
+    }
+
+    return {
+      mean: mean.map((v) => Math.round(v)),
+      stddev: Math.round(Math.sqrt(variance) * 10) / 10,
+      colors: colors.size,
+      centre: Math.round(centre / centreN),
+      border: Math.round(border / borderN),
+      contrast: Math.round(Math.abs(centre / centreN - border / borderN) * 10) / 10,
+      corner: [data[0], data[1], data[2]],
+    };
+  }, grid);
+}
+
+const shots = [
+  { name: 'identity-1280', width: 1280, height: 800 },
+  { name: 'identity-phone', width: 390, height: 844, isMobile: true },
+];
+
+const problems = [];
+const results = [];
+
+if (!existsSync(DIST)) {
+  console.error('No dist/ — run `npm run build` first (or drop --no-build).');
+  process.exit(1);
+}
+if (!argv.includes('--no-build')) {
+  execFileSync('npm', ['run', 'build'], { cwd: ROOT, stdio: 'inherit' });
+}
+
+await mkdir(OUT, { recursive: true });
+const { server, port } = await serve();
+const browser = await chromium.launch({
+  args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
+});
+
+for (const shot of shots) {
+  const context = await browser.newContext({
+    viewport: { width: shot.width, height: shot.height },
+    deviceScaleFactor: 1,
+    isMobile: shot.isMobile ?? false,
+    hasTouch: shot.isMobile ?? false,
+  });
+  const page = await context.newPage();
+
+  const errors = [];
+  page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
+  page.on('pageerror', (err) => errors.push(String(err)));
+
+  const startedAt = Date.now();
+  // ?capture=1 asks the renderer to preserve its drawing buffer; without it a read from
+  // outside the frame is transparent black and indistinguishable from a broken scene.
+  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1`, { waitUntil: 'load' });
+
+  let mode = null;
+  try {
+    await page.waitForFunction(
+      () => document.documentElement.dataset.render !== undefined,
+      null,
+      { timeout: 45000 },
+    );
+    mode = await page.evaluate(() => document.documentElement.dataset.render);
+  } catch {
+    problems.push(`${shot.name}: data-render never set within 45s`);
+  }
+  const ms = Date.now() - startedAt;
+
+  await page.waitForTimeout(900); // let a few animation frames land
+  const sample = await sampleCanvas(page);
+  const file = join(OUT, `${shot.name}.png`);
+  await page.screenshot({ path: file });
+
+  results.push({ shot: shot.name, mode, ms, sample });
+  console.log(`\n${shot.name}  mode=${mode}  ${ms}ms  sample: ${JSON.stringify(sample)}`);
+
+  if (mode !== '3d') problems.push(`${shot.name}: mode is "${mode}", expected "3d"`);
+  if (!sample || sample.error) {
+    problems.push(`${shot.name}: ${sample?.error ?? 'no sample'}`);
+  } else {
+    if (sample.stddev < 6) problems.push(`${shot.name}: frame is nearly flat (stddev ${sample.stddev})`);
+    if (sample.colors < 20) problems.push(`${shot.name}: only ${sample.colors} distinct colours`);
+    if (sample.contrast < 6) {
+      problems.push(`${shot.name}: centre does not differ from border (contrast ${sample.contrast}) — subject may not be in frame`);
+    }
+  }
+  for (const err of errors.slice(0, 5)) problems.push(`${shot.name} console: ${err}`);
+
+  await context.close();
+}
+
+await browser.close();
+server.close();
+
+await writeFile(join(OUT, 'report.json'), JSON.stringify({ results, problems }, null, 2));
+
+console.log('\nScreenshots: ' + OUT);
+if (problems.length) {
+  console.error('\nPROBLEMS');
+  for (const p of problems) console.error('  ✗ ' + p);
+  process.exit(1);
+}
+console.log('OK — every frame varies, has distinct colours, and puts content in the centre.');

@@ -1,0 +1,210 @@
+---
+/**
+ * The single page.
+ *
+ * Everything below is SERVER-RENDERED, so the content exists in HTML before a byte of
+ * WebGL runs — for search engines, for reduced-motion visitors, for phones that refuse a
+ * context, and for the moment before the canvas mounts. The 3D layer is additive: it sits
+ * behind this markup and styles it as a HUD. That is why there is no "loading screen":
+ * there is never nothing to read.
+ *
+ * Content comes from the existing content layer rather than being retyped here. It still
+ * lives under legacy/ because that is where it grew; extracting it into a shared /content
+ * module is a later step, and inlining a copy now would create the second source of truth
+ * this project has spent a lot of effort avoiding.
+ */
+import { profile } from '../../legacy/src/content/profile.js';
+import { pick } from '../../legacy/src/content/resolve.js';
+import Experience from '../system/Experience.jsx';
+
+const p = pick(profile.positioning, 'en');
+const description = p.summary;
+
+const canonical = 'https://jeremythierrychan.github.io/portfolio/';
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jeremy Thierry Chan — Digital Universe</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Jeremy Thierry Chan — Digital Universe" />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/portfolio/favicon.ico" />
+  </head>
+
+  <body>
+    <!-- The 3D layer. Empty until the client mounts; purely decorative, hence aria-hidden. -->
+    <Experience client:only="react" />
+
+    <main class="stage">
+      <section class="identity">
+        <p class="identity__overline">00 · Identity</p>
+        <h1 class="identity__line">{p.line}</h1>
+        <p class="identity__summary">{p.summary}</p>
+
+        <dl class="identity__facts">
+          <div>
+            <dt>Languages</dt>
+            <dd>{p.languages}</dd>
+          </div>
+          <div>
+            <dt>What I do</dt>
+            <dd>{p.does}</dd>
+          </div>
+          <div>
+            <dt>Now</dt>
+            <dd>{p.availability}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <p class="scroll-hint" aria-hidden="true">Scroll to move</p>
+    </main>
+
+    <style>
+      /*
+       * The palette is duplicated here in CSS form because a stylesheet cannot read a JS
+       * object. It is the same three values as src/system/palette.js; if one moves, both
+       * must, which is why they sit next to each other in the same repository and not in
+       * two design systems.
+       */
+      :root {
+        --bg: #05070b;
+        --ink: #e3e6eb;
+        --muted: #8c93a0;
+        --accent: #4fd1c5;
+        --rule: rgb(227 230 235 / 0.14);
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: ui-sans-serif, -apple-system, "Segoe UI", "Noto Sans SC", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        /* Tall enough that scrolling exists and the motion law has something to read. */
+        min-height: 220vh;
+      }
+
+      .world {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+
+      /* The content sits above the canvas. It is not a loading overlay: it never hides. */
+      .stage {
+        position: relative;
+        z-index: 1;
+        min-height: 100vh;
+        display: grid;
+        align-content: center;
+        padding: clamp(1.25rem, 5vw, 4rem);
+        pointer-events: none;
+      }
+
+      .identity {
+        max-width: 46rem;
+      }
+
+      .identity__overline {
+        margin: 0 0 1rem;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+
+      .identity__line {
+        margin: 0 0 1.25rem;
+        font-size: clamp(2rem, 6vw, 3.75rem);
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        font-weight: 650;
+        text-wrap: balance;
+        max-width: 18ch;
+      }
+
+      .identity__summary {
+        margin: 0 0 2rem;
+        max-width: 54ch;
+        font-size: clamp(0.95rem, 1.6vw, 1.125rem);
+        line-height: 1.55;
+        color: var(--muted);
+      }
+
+      .identity__facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.25rem 2.5rem;
+        margin: 0;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--rule);
+      }
+
+      .identity__facts div { max-width: 22rem; }
+
+      .identity__facts dt {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.66rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .identity__facts dd {
+        margin: 0.3rem 0 0;
+        font-size: 0.9rem;
+        line-height: 1.45;
+      }
+
+      .scroll-hint {
+        position: fixed;
+        left: 50%;
+        bottom: 1.5rem;
+        translate: -50% 0;
+        margin: 0;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.66rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      /*
+       * With a live canvas the text needs a scrim, or it competes with the wireframe behind
+       * it. A gradient rather than a panel: a card would turn the world back into a page.
+       */
+      html[data-render='3d'] .stage {
+        background: linear-gradient(100deg, rgb(5 7 11 / 0.82) 0%, rgb(5 7 11 / 0.45) 55%, transparent 100%);
+      }
+
+      /* Without a canvas the same text must still be comfortable to read on its own. */
+      html[data-render='fallback'] .stage {
+        background: var(--bg);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scroll-hint { display: none; }
+      }
+
+      @media (max-width: 767.98px) {
+        .identity__line { max-width: none; }
+        .identity__facts { gap: 1rem 1.5rem; }
+      }
+    </style>
+  </body>
+</html>

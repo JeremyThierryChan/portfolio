@@ -18,7 +18,7 @@
  * Directory names are kept as they were (`blogs`, `testimonial`) to avoid pointless
  * churn; only the files inside them changed.
  */
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter, createWebHashHistory } from 'vue-router';
 
 const routes = [
   {
@@ -125,7 +125,18 @@ const routes = [
 ];
 
 const router = createRouter({
-  history: createWebHistory('/portfolio/'),
+  /*
+   * ARCHIVED COPY — hash history on purpose.
+   *
+   * The archive lives at /portfolio/archive/ on GitHub Pages, which can only serve a 404
+   * fallback from the SITE ROOT. A history-mode route like /portfolio/archive/about would
+   * therefore fall through to the new site's 404 on a refresh, a bookmark or a shared link,
+   * while working fine inside the app. Hash history needs no server rewrite at all, so the
+   * archive can never 404 on a deep link.
+   *
+   * Ugly URLs are the right trade for an archive whose whole job is to keep working.
+   */
+  history: createWebHashHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition;

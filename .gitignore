@@ -36,3 +36,15 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Archived build output (produced by `cd legacy && npx vite build`)
+/dist-archive
+
+# New stack
+/.astro
+/.npm-cache
+
+# Playwright browsers are installed inside the workspace because the sandbox denies
+# writes to ~/Library/Caches. Set PLAYWRIGHT_BROWSERS_PATH when installing.
+/.pw-browsers
+/shots
