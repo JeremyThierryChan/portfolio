@@ -502,6 +502,103 @@ async function checkReducedMotion() {
  * beautifully framed while its destination 404s, and both the raycast and the HUD link would
  * fail silently. So the deployed path is fetched and its content inspected.
  */
+/**
+ * Keyboard and rail navigation.
+ *
+ * These are the only ways to reach a specific station without dragging a scrollbar, and until
+ * now the site was essentially unusable without a wheel or a trackpad. Asserting the behaviour
+ * rather than describing it is the difference between "we added keys" and "the keys work".
+ */
+async function checkNavigation() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1`, { waitUntil: 'load' });
+  await page.waitForFunction(
+    () => document.documentElement.dataset.render !== undefined,
+    null,
+    { timeout: 30000 },
+  ).catch(() => {});
+
+  const read = () => page.evaluate(() => ({
+    station: document.documentElement.dataset.station ?? null,
+    current: [...document.querySelectorAll('.rail__item')]
+      .filter((b) => b.getAttribute('aria-current') === 'true').length,
+    progressVar: getComputedStyle(document.documentElement).getPropertyValue('--progress').trim(),
+    travelVar: getComputedStyle(document.documentElement).getPropertyValue('--travel').trim(),
+  }));
+
+  const railCount = await page.evaluate(() => document.querySelectorAll('.rail__item').length);
+  if (railCount !== STATIONS.length) {
+    problems.push(`navigation: ${railCount} rail items for ${STATIONS.length} stations`);
+  }
+
+  // End → the archive, which is also the proof that the rail addresses real stations.
+  await page.keyboard.press('End');
+  await page.waitForTimeout(1800);
+  let state = await read();
+  console.log('nav: End →', JSON.stringify(state));
+  if (state.station !== STATIONS.at(-1).id) {
+    problems.push(`navigation: End reached "${state.station}", expected "${STATIONS.at(-1).id}"`);
+  }
+  if (state.current !== 1) problems.push(`navigation: ${state.current} rail items marked current, expected 1`);
+
+  // Home → the entry.
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(1800);
+  state = await read();
+  console.log('nav: Home →', JSON.stringify(state));
+  if (state.station !== STATIONS[0].id) {
+    problems.push(`navigation: Home reached "${state.station}", expected "${STATIONS[0].id}"`);
+  }
+
+  // One step down from the entry.
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(1800);
+  state = await read();
+  console.log('nav: ArrowDown →', JSON.stringify(state));
+  if (state.station !== STATIONS[1].id) {
+    problems.push(`navigation: ArrowDown reached "${state.station}", expected "${STATIONS[1].id}"`);
+  }
+
+  // The rail itself: click the middle station.
+  const middle = STATIONS[Math.floor(STATIONS.length / 2)];
+  await page.evaluate((id) => {
+    const button = [...document.querySelectorAll('.rail__item')]
+      .find((b) => b.getAttribute('aria-label')?.startsWith(id));
+    button?.click();
+  }, middle.id);
+  await page.waitForTimeout(1800);
+  state = await read();
+  console.log('nav: rail click →', JSON.stringify(state));
+  if (state.station !== middle.id) {
+    problems.push(`navigation: rail click reached "${state.station}", expected "${middle.id}"`);
+  }
+  if (Number(state.progressVar) < 0.4) {
+    problems.push(`navigation: --progress is "${state.progressVar}" at a mid-route station`);
+  }
+
+  /*
+   * The travel signal. It must be non-zero WHILE moving and zero once settled, or the veil is
+   * either always on or never on.
+   */
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'auto' }));
+  await page.waitForTimeout(400);
+  await page.keyboard.press('End');
+  await page.waitForTimeout(220);
+  const moving = await read();
+  await page.waitForTimeout(2200);
+  const settled = await read();
+  console.log('nav: --travel moving', moving.travelVar, '→ settled', settled.travelVar);
+  if (!(Number(moving.travelVar) > 0.01)) {
+    problems.push(`navigation: --travel is "${moving.travelVar}" while travelling — the veil never lights up`);
+  }
+  if (Number(settled.travelVar) > 0.06) {
+    problems.push(`navigation: --travel is still "${settled.travelVar}" after settling`);
+  }
+
+  await context.close();
+}
+
 async function checkArchiveReachable() {
   const url = `http://127.0.0.1:${port}${BASE}/archive/`;
   const response = await page_request(url);
@@ -531,6 +628,7 @@ if (!argv.includes('--shots-only')) {
   await checkNoWebGL();
   await checkReducedMotion();
   await checkArchiveReachable();
+  await checkNavigation();
 }
 
 await browser.close();

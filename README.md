@@ -62,7 +62,10 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.pw-browsers" npx playwright install chromium
 - ✅ 归档可达性已被验证：`/portfolio/archive/` 返回 200 且含旧站挂载点
 - ✅ 04 Language（四层语言膜，层距缓慢呼吸）
 - ✅ **六站全部接入**（03 Sound 按你的决定不做）
-- ⬜ 站点间转场、HUD 进度、键盘探索模式、移动端降级链
+- ✅ **站点进度轨**：右侧一站一按钮，已走过的一段有进度条，可点击直达
+- ✅ **键盘导航**：End / Home / ↓ / ↑ / PageUp / PageDown 逐站移动，焦点跟随
+- ✅ **转场信号**：相机把移动速度写成 `--travel`，转场遮罩与进度轨都由它驱动（不经过 React 状态）
+- ⬜ 移动端降级链、Rapier 物理、3D 物体互跳、彩蛋/终端
 - ⬜ 03 Sound（**按决定暂不做**）
 - ⬜ Rapier 物理（只计划用在 01 Creation）
 

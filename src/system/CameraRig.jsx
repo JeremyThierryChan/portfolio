@@ -25,6 +25,8 @@ import { sampleRoute, stationAt } from './stations.js';
 export default function CameraRig({ reduced }) {
   const { camera } = useThree();
   const progress = useRef(0);
+  const previous = useRef(0);
+  const writtenTravel = useRef(-1);
 
   useFrame((state, delta) => {
     const scrollable = document.documentElement.scrollHeight - window.innerHeight;
@@ -48,8 +50,28 @@ export default function CameraRig({ reduced }) {
     camera.position.set(position[0], position[1], position[2]);
     camera.lookAt(target[0], target[1], target[2]);
 
-    const station = stationAt(progress.current);
     const root = document.documentElement;
+
+    /*
+     * Publish travel speed as a CSS variable.
+     *
+     * This is the shared signal for anything that should react to MOVEMENT rather than to
+     * position: the transition veil, the progress rail's glow. It goes out as a custom property
+     * instead of React state for the same reason data-station does — a value that changes sixty
+     * times a second must not re-render a tree.
+     *
+     * The write is throttled, and that is deliberate: setting a custom property invalidates
+     * style for the subtree, so writing every frame would make the DOM layer pay for the
+     * renderer's cadence.
+     */
+    const speed = Math.min(1, (Math.abs(progress.current - previous.current) / Math.max(dt, 1e-4)) * 0.6);
+    previous.current = progress.current;
+    if (Math.abs(speed - writtenTravel.current) > 0.03) {
+      writtenTravel.current = speed;
+      root.style.setProperty('--travel', speed.toFixed(3));
+    }
+
+    const station = stationAt(progress.current);
     if (root.dataset.station !== station.id) {
       root.dataset.station = station.id;
     }
