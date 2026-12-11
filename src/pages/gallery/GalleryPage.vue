@@ -37,17 +37,34 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import AppModal from '@/components/ui/AppModal.vue';
 
 const { t } = useI18n();
-const { gallery } = useContent();
+const { gallery, photos } = useContent();
 
 const ALL = 'all';
 const selected = ref(ALL);
 const active = ref(null);
 
-const categories = computed(() => distinctValues(gallery.value, 'category'));
+/*
+ * Photographs and event records share one grid and one lightbox.
+ *
+ * They stay two collections because they are maintained differently: the photographs are
+ * GENERATED from the image folder and carry EXIF, while the event entries are hand-written
+ * and have no images at all. Tagging the photographs here — rather than in the generated
+ * file — keeps that file a pure reflection of the folder, which is what makes re-importing
+ * safe.
+ *
+ * Deliberately NOT offered: filtering by camera body or lens. The owner asked for one
+ * gallery, not a spec sheet to browse by hardware.
+ */
+const items = computed(() => [
+  ...photos.value.map((photo) => ({ ...photo, category: 'photography' })),
+  ...gallery.value,
+]);
+
+const categories = computed(() => distinctValues(items.value, 'category'));
 
 const options = computed(() => {
   const countFor = (value) =>
-    value === ALL ? gallery.value.length : gallery.value.filter((i) => i.category === value).length;
+    value === ALL ? items.value.length : items.value.filter((i) => i.category === value).length;
 
   return [
     { value: ALL, label: t('common.filterAll'), count: countFor(ALL) },
@@ -61,12 +78,42 @@ const options = computed(() => {
 
 const filtered = computed(() =>
   selected.value === ALL
-    ? gallery.value
-    : gallery.value.filter((i) => i.category === selected.value),
+    ? items.value
+    : items.value.filter((i) => i.category === selected.value),
 );
 
-/** True while any item is still a stub, so the notice can retire itself later. */
+/** True while any EVENT entry is still a stub, so the notice can retire itself later. */
 const hasPlaceholders = computed(() => gallery.value.some((i) => i.imageStatus === 'placeholder'));
+
+/*
+ * Capture settings as display rows.
+ *
+ * A field EXIF did not record is OMITTED, not shown as "unknown": one photograph here has
+ * aperture, shutter and ISO but no body, lens or capture date, and four rows that are true
+ * read better than eight rows where half say nothing.
+ */
+const SPEC_FIELDS = [
+  ['camera', 'gallery.specCamera'],
+  ['lens', 'gallery.specLens'],
+  ['focal', 'gallery.specFocal'],
+  ['focal35', 'gallery.specFocal35'],
+  ['aperture', 'gallery.specAperture'],
+  ['shutter', 'gallery.specShutter'],
+  ['iso', 'gallery.specIso'],
+  ['date', 'gallery.specDate'],
+];
+
+function specRows(item) {
+  if (!item.spec) return [];
+  return SPEC_FIELDS
+    .filter(([key]) => item.spec[key])
+    .map(([key, labelKey]) => ({ labelKey, value: item.spec[key] }));
+}
+
+/** One-line summary under a photograph's title: body, focal length, aperture. */
+function cardMeta(item) {
+  return [item.spec?.camera, item.spec?.focal, item.spec?.aperture].filter(Boolean).join(' · ');
+}
 </script>
 
 <template>
@@ -75,7 +122,7 @@ const hasPlaceholders = computed(() => gallery.value.some((i) => i.imageStatus =
       :overline="t('gallery.overline')"
       :title="t('gallery.title')"
       :lede="t('gallery.lede')"
-      :meta="t('gallery.countLabel', { count: gallery.length })"
+      :meta="t('gallery.countLabel', { count: items.length })"
     />
 
     <p v-if="hasPlaceholders" class="notice" role="note">
@@ -109,10 +156,10 @@ const hasPlaceholders = computed(() => gallery.value.some((i) => i.imageStatus =
             -->
             <img
               v-if="item.image"
-              :src="item.image"
+              :src="item.thumb || item.image"
               :alt="item.title"
-              width="600"
-              height="400"
+              :width="item.width || 600"
+              :height="item.height || 400"
               loading="lazy"
               decoding="async"
             />
@@ -130,8 +177,14 @@ const hasPlaceholders = computed(() => gallery.value.some((i) => i.imageStatus =
           <span class="shot__caption">
             <span class="shot__title">{{ item.title }}</span>
             <span class="shot__meta">
-              <span>{{ item.location }}</span>
-              <span v-if="item.year">· {{ item.year }}</span>
+              <!-- A photograph carries capture settings; an event record carries place and year. -->
+              <template v-if="item.spec">
+                <span>{{ cardMeta(item) }}</span>
+              </template>
+              <template v-else>
+                <span>{{ item.location }}</span>
+                <span v-if="item.year">· {{ item.year }}</span>
+              </template>
             </span>
           </span>
         </button>
@@ -169,8 +222,18 @@ const hasPlaceholders = computed(() => gallery.value.some((i) => i.imageStatus =
           </span>
         </span>
         <figcaption class="lightbox__caption">
-          <p class="lightbox__desc">{{ active.description }}</p>
-          <dl class="lightbox__facts">
+          <p v-if="active.description" class="lightbox__desc">{{ active.description }}</p>
+
+          <!-- Photograph: what it was shot with. Only the values EXIF actually carried. -->
+          <dl v-if="active.spec" class="lightbox__facts">
+            <div v-for="row in specRows(active)" :key="row.labelKey">
+              <dt>{{ t(row.labelKey) }}</dt>
+              <dd>{{ row.value }}</dd>
+            </div>
+          </dl>
+
+          <!-- Event record: where and when, unchanged. -->
+          <dl v-else class="lightbox__facts">
             <div>
               <dt>{{ t('gallery.locationLabel') }}</dt>
               <dd>{{ active.location }}</dd>

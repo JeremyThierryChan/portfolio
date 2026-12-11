@@ -16,6 +16,7 @@ import { projects } from './projects.js';
 import { timeline } from './timeline.js';
 import { skills } from './skills.js';
 import { gallery } from './gallery.js';
+import { photos } from './photos.js';
 import { testimonials } from './testimonials.js';
 import { posts } from './posts.js';
 import { services, SERVICE_DOMAINS } from './services.js';
@@ -26,7 +27,7 @@ import { tutoringGroups, tutoringSections, tutoringCourses } from './tutoring.js
 
 import { pick, pickAll, byDateDesc, availableLocales, isTranslated } from './resolve.js';
 
-export { profile, projects, timeline, skills, gallery, testimonials, posts, services, awards, links };
+export { profile, projects, timeline, skills, gallery, photos, testimonials, posts, services, awards, links };
 export { tutoringGroups, tutoringSections, tutoringCourses };
 export { SERVICE_DOMAINS };
 export { audiences, AUDIENCE_ALL, AUDIENCE_IDS, splitByAudience, isRelevant };
@@ -46,14 +47,29 @@ export const content = { profile, projects, timeline, skills, gallery, testimoni
 export const SUPPORTED_LOCALES = ['en', 'zh', 'fr', 'de', 'es', 'it'];
 export const FALLBACK_LOCALE_CODE = 'en';
 
+/*
+ * Only these two are kept current.
+ *
+ * Six locales ship, but every key added from 2026-12 onwards is written in English and
+ * Chinese only; the other four fall back to English per key (the fallback locale in
+ * main.js is 'en'). That is a deliberate scope decision, not an oversight — the owner's
+ * clients read Chinese and English — so the switcher SAYS so rather than quietly offering
+ * four half-English experiences and letting a French visitor conclude the site is broken.
+ *
+ * Flipping one of these to true is a commitment to translate every key in it from then on.
+ * verify-i18n requires en to be complete and reports the others as "falls back to English"
+ * (info), which is what makes adding a key to en+zh alone legal.
+ */
+export const MAINTAINED_LOCALES = ['en', 'zh'];
+
 /** Native label + English name for the switcher, derived rather than duplicated. */
 export const LOCALE_META = [
-  { code: 'en', short: 'EN', native: 'English',  english: 'English' },
-  { code: 'zh', short: '中',  native: '中文',      english: 'Chinese' },
-  { code: 'fr', short: 'FR', native: 'Français', english: 'French' },
-  { code: 'de', short: 'DE', native: 'Deutsch',  english: 'German' },
-  { code: 'es', short: 'ES', native: 'Español',  english: 'Spanish' },
-  { code: 'it', short: 'IT', native: 'Italiano', english: 'Italian' },
+  { code: 'en', short: 'EN', native: 'English',  english: 'English',  maintained: true },
+  { code: 'zh', short: '中',  native: '中文',      english: 'Chinese',  maintained: true },
+  { code: 'fr', short: 'FR', native: 'Français', english: 'French',   maintained: false },
+  { code: 'de', short: 'DE', native: 'Deutsch',  english: 'German',   maintained: false },
+  { code: 'es', short: 'ES', native: 'Español',  english: 'Spanish',  maintained: false },
+  { code: 'it', short: 'IT', native: 'Italiano', english: 'Italian',  maintained: false },
 ];
 
 /** Coerce anything (localStorage, `?lang=`, a browser tag) to a locale we actually ship. */
@@ -127,6 +143,21 @@ export function useContent() {
     timeline: computed(() => pickAll(timeline, L.value).sort(byDateDesc)),
     skills: computed(() => pickAll(skills, L.value)),
     gallery: computed(() => pickAll(gallery, L.value)),
+
+    /*
+     * Photographs, newest first.
+     *
+     * Sorted on `takenAt` (read from EXIF at import time) and not on array order, because
+     * array order is an import artefact while capture order is the only order a gallery can
+     * meaningfully have. The one photograph with no capture date sinks to the end rather
+     * than being given a made-up one.
+     */
+    photos: computed(() => pickAll(photos, L.value).slice().sort((a, b) => {
+      if (a.takenAt === b.takenAt) return 0;
+      if (!a.takenAt) return 1;
+      if (!b.takenAt) return -1;
+      return a.takenAt < b.takenAt ? 1 : -1;
+    })),
     testimonials: computed(() => pickAll(testimonials, L.value)),
     posts: computed(() => pickAll(posts, L.value).slice().sort(byDateDesc)),
 

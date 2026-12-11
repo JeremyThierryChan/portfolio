@@ -865,7 +865,7 @@ try {
    * tokens. This asserts the switch actually works — a null `image` reaching `:src` would
    * render a broken image and nothing else would say so.
    */
-  console.log('\n\x1b[1mThe gallery draws its placeholders instead of fetching them\x1b[0m');
+  console.log('\n\x1b[1mThe gallery serves its own images, and draws only what it has\x1b[0m');
 
   {
     const packs = { en, zh };
@@ -873,6 +873,7 @@ try {
       packs[code] = (await vite.ssrLoadModule(`/src/locales/${code}.js`)).default;
     }
     const { gallery: allShots } = await vite.ssrLoadModule('/src/content/gallery.js');
+    const { photos: allPhotos } = await vite.ssrLoadModule('/src/content/photos.js');
 
     const page = (await vite.ssrLoadModule('/src/pages/gallery/GalleryPage.vue')).default;
     const { app, router } = mount(page, 'gallery', 'en', packs);
@@ -898,9 +899,45 @@ try {
       ok('nothing in the markup is loaded from a third-party image host');
     }
 
-    const imgs = (html.match(/<img/g) ?? []).length;
-    if (imgs === 0) ok('no <img> is emitted for entries that have no photograph', `${allShots.length} entries`);
-    else bad('an <img> is emitted with no source', `${imgs} of ${allShots.length}`);
+    /*
+     * The invariant is "every emitted <img> points at a file", NOT "no <img> is emitted".
+     *
+     * The previous version asserted the latter, because every gallery entry was a
+     * placeholder with `image: null` — so "there are no photographs yet" had quietly become
+     * a rule, and the first real photograph would have failed the build. That is the same
+     * class of decay this project keeps removing: a check that encoded a temporary state.
+     */
+    const entriesWithImage = [...allPhotos, ...allShots].filter((e) => e.image);
+    const emptySrc = [...html.matchAll(/<img\b[^>]*>/g)].filter((m) => !/\ssrc="[^"]+"/.test(m[0]));
+    if (emptySrc.length === 0) {
+      ok('every <img> carries a non-empty src', `${entriesWithImage.length} photograph(s)`);
+    } else {
+      bad('an <img> is emitted with no source', `${emptySrc.length} of ${entriesWithImage.length}`);
+    }
+
+    const imgs = (html.match(/<img\b/g) ?? []).length;
+    if (imgs === entriesWithImage.length) {
+      ok('the grid emits one <img> per entry that has a photograph', `${imgs}`);
+    } else {
+      bad('the number of <img> tags does not match the entries that have one',
+        `${imgs} emitted for ${entriesWithImage.length} entry/entries`);
+    }
+
+    /*
+     * The capture settings must reach the CARD, not just the JSON. Asserting the data
+     * separately would pass even if the template never rendered a field, which is exactly
+     * the failure mode that left three contact details blank earlier in this project.
+     */
+    const cardLines = allPhotos
+      .map((p) => [p.spec?.camera, p.spec?.focal, p.spec?.aperture].filter(Boolean).join(' · '))
+      .filter(Boolean);
+    const rendered = cardLines.filter((line) => html.includes(line));
+    if (cardLines.length > 0 && rendered.length === cardLines.length) {
+      ok('every photograph shows its capture settings on the card', `${rendered.length}`);
+    } else {
+      bad("a photograph's capture settings never reach the card",
+        `${rendered.length}/${cardLines.length} rendered`);
+    }
   }
 
   /* ── 13. the rate card publishes its own arithmetic ──────────────────── */

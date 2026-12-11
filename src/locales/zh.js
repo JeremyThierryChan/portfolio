@@ -66,6 +66,8 @@ export default {
     primaryLabel: '主导航',
     aboutSubmenuLabel: '关于我的分节',
     languageLabel: '切换语言',
+    /* 附在未维护的语种后面；见 MAINTAINED_LOCALES。 */
+    localeMaintenance: '（维护中）',
     languageCurrent: '语言：{name}',
     themeLabel: '外观',
     skipToContent: '跳到主要内容',
@@ -116,6 +118,11 @@ export default {
     title: '欢迎来到我的网站',
     sub1: '很高兴你来了。这里有关于我的一切——我的经历、技能和作品。',
     sub2: '网站还在持续完善中，不过我们不都是这样吗。',
+    /* The hero fact strip answers "who is this" before it answers "where are you" —
+       the first two labels name the roles and the languages, not the logistics. */
+    langLabel: '语言',
+    doesLabel: '做的事',
+    statusLabel: '现在',
     liveLabel: '自2002年3月22日早上6:23，我已经活了',
     aboutTitle: '关于我',
     aboutDesc: '我是谁，我做过什么，我怎么思考。我的背景、经历和工具——全在这里。',
@@ -307,6 +314,15 @@ export default {
     filterLabel: '按分类筛选照片',
     placeholderNotice: '这些是占位图片，之后会换成真实照片。',
     placeholderBadge: '占位',
+    /* 灯箱里的拍摄参数。EXIF 里没有的字段直接不显示，而不是印"未知"。 */
+    specCamera: '机身',
+    specLens: '镜头',
+    specFocal: '焦距',
+    specFocal35: '35mm 等效',
+    specAperture: '光圈',
+    specShutter: '快门',
+    specIso: 'ISO',
+    specDate: '拍摄日期',
     yearLabel: '年份',
     locationLabel: '地点',
     openPhoto: '查看照片',
@@ -322,6 +338,7 @@ export default {
     empty: '该分类暂无照片。',
     category: {
       events: '活动',
+      photography: '摄影',
       sports: '运动',
       volunteer: '义工',
       campus: '校园',
@@ -463,6 +480,8 @@ export default {
     styleNow: '当前是{style} · {window}',
     sourceLabel: '源代码',
     socialLabel: '社交链接',
+    /* Names the footer's site-pages landmark; these pages left the primary nav. */
+    siteLabel: '本站页面',
     /* The footer's outgoing-links heading. It doubles as the nav landmark's
        accessible name via aria-labelledby, so it is the words on screen. */
     friendLinks: '友情链接',

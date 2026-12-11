@@ -69,6 +69,8 @@ export default {
     primaryLabel: 'Primary',
     aboutSubmenuLabel: 'About sections',
     languageLabel: 'Change language',
+    /* Appended to an unmaintained locale in the switcher; see MAINTAINED_LOCALES. */
+    localeMaintenance: '(under maintenance)',
     languageCurrent: 'Language: {name}',
     themeLabel: 'Appearance',
     skipToContent: 'Skip to content',
@@ -120,6 +122,11 @@ export default {
     title: 'Welcome To My Website',
     sub1: "Glad you're here. This is where you can find everything about me — my journey, skills, and work.",
     sub2: "Still a work in progress, but aren't we all.",
+    /* The hero fact strip answers "who is this" before it answers "where are you" —
+       the first two labels name the roles and the languages, not the logistics. */
+    langLabel: 'Languages',
+    doesLabel: 'What I do',
+    statusLabel: 'Now',
     liveLabel: 'Since 2002.3.22 6:23 AM, I have already lived',
     aboutTitle: 'About Me',
     aboutDesc: "Who I am, what I've done, and how I think. My background, journey, and the tools I use — all in one place.",
@@ -312,6 +319,16 @@ export default {
     filterLabel: 'Filter photos by category',
     placeholderNotice: 'These are placeholder images. Real photographs will replace them.',
     placeholderBadge: 'Placeholder',
+    /* Labels for the capture-settings panel in the lightbox. One row per recorded value;
+       a field EXIF did not carry is omitted rather than shown as "unknown". */
+    specCamera: 'Camera',
+    specLens: 'Lens',
+    specFocal: 'Focal length',
+    specFocal35: '35 mm equivalent',
+    specAperture: 'Aperture',
+    specShutter: 'Shutter',
+    specIso: 'ISO',
+    specDate: 'Taken',
     yearLabel: 'Year',
     locationLabel: 'Location',
     openPhoto: 'View photo',
@@ -327,6 +344,7 @@ export default {
     empty: 'No photos in this category yet.',
     category: {
       events: 'Events',
+      photography: 'Photography',
       sports: 'Sports',
       volunteer: 'Volunteer',
       campus: 'Campus',
@@ -472,6 +490,8 @@ export default {
     styleNow: 'Currently {style} · {window}',
     sourceLabel: 'Source',
     socialLabel: 'Social links',
+    /* Names the footer's site-pages landmark; these pages left the primary nav. */
+    siteLabel: 'Site pages',
     /* The footer's outgoing-links heading. It doubles as the nav landmark's
        accessible name via aria-labelledby, so it is the words on screen. */
     friendLinks: 'Links',

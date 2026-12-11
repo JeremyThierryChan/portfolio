@@ -1005,7 +1005,7 @@ assert(NEW.gallery.every((g) => g.imageStatus === 'placeholder'),
  */
 {
   const remote = [];
-  const sources = ['gallery', 'projects', 'posts', 'testimonials', 'profile'];
+  const sources = ['gallery', 'photos', 'projects', 'posts', 'testimonials', 'profile'];
   for (const name of sources) {
     const mod = await import(p('src/content', `${name}.js`));
     const entries = Object.values(mod).filter((v) => v && typeof v === 'object');

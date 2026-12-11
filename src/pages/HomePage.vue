@@ -102,18 +102,31 @@ const indexItems = computed(() => [
         </AppButton>
       </div>
 
+      <!--
+        Identity before logistics. This strip used to be location / travel range /
+        availability: three answers about WHERE he is and whether he is free, none of them
+        about WHO he is, on the most valuable line of the page. It now names the languages,
+        the three roles and the current status first. Location and travel range are still
+        here, demoted to a sub-line under the status rather than given equal weight.
+
+        The old third label was also simply wrong: it read "I'm here about…" — the audience
+        picker's question — above the sentence "currently taking on new work".
+      -->
       <dl class="hero__facts">
         <div class="hero__fact">
-          <dt>{{ t('contact.location') }}</dt>
-          <dd>{{ positioning.based }}</dd>
+          <dt>{{ t('home.langLabel') }}</dt>
+          <dd>{{ positioning.languages }}</dd>
         </div>
         <div class="hero__fact">
-          <dt>{{ t('services.travelNote') }}</dt>
-          <dd>{{ positioning.available }}</dd>
+          <dt>{{ t('home.doesLabel') }}</dt>
+          <dd>{{ positioning.does }}</dd>
         </div>
         <div class="hero__fact">
-          <dt>{{ t('audience.title') }}</dt>
-          <dd class="hero__fact-ok">{{ positioning.availability }}</dd>
+          <dt>{{ t('home.statusLabel') }}</dt>
+          <dd class="hero__fact-ok">
+            {{ positioning.availability }}
+            <span class="hero__fact-sub">{{ positioning.based }} · {{ positioning.available }}</span>
+          </dd>
         </div>
       </dl>
     </section>
@@ -254,6 +267,14 @@ const indexItems = computed(() => [
 
 .hero__fact-ok {
   color: var(--ok);
+}
+
+/* Location and travel range, demoted from their own facts to a note under the status. */
+.hero__fact-sub {
+  display: block;
+  margin-block-start: 0.15rem;
+  font-size: 0.85em;
+  color: var(--fg-faint);
 }
 
 /* ── shared section head ───────────────────────────────────────────────── */

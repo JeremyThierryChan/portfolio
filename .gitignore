@@ -11,6 +11,11 @@ node_modules
 __pycache__/
 *.pyc
 
+# Source photographs. The site ships the generated files in public/photos and the
+# generated content in src/content/photos.js; keeping the originals here too would
+# duplicate several megabytes in every clone. Re-run `npm run photos` to regenerate.
+待添加内容/
+
 # Scratch files left in the repo root by automated editing sessions.
 # A round of fixes once left eight of these behind — copies of live components and probe
 # scripts, ~40 KB — and `git status` listed every one as an untracked file about to be

@@ -51,27 +51,36 @@ const { style, styleMeta, nextStyleMeta, nextChangeLabel } = useTimeTheme();
 /**
  * Primary destinations, each labelled by a `nav.*` entry.
  *
- * `Services` comes first because the site's goal is inbound work: a prospective client
- * needs to find what can be hired within one glance, and burying it behind Projects
- * (which is evidence, not an offer) inverted the order of the conversation.
+ * FIVE, down from eight. Eight flat destinations read as eight equal priorities, which is
+ * what made the site feel sprawling: a visitor had to work out the relationship between
+ * Gallery, Blog and Resume before they knew what the site was for. These five answer the
+ * questions the site exists to answer — who is this (home, about), what can I hire
+ * (services), what has he done (projects), how do I reach him (contact).
+ *
+ * Nothing was deleted. `/resume` moved into the About submenu, where it belongs as the
+ * long-form version of the same story; `/gallery`, `/blog` and `/tutoring` are linked from
+ * SiteFooter on every page, so they stay reachable from anywhere. Every route is unchanged,
+ * so existing links and sitemap.xml still resolve.
+ *
+ * `Services` still comes second: the site's goal is inbound work, and a prospective client
+ * needs to find what can be hired within one glance. Burying it behind Projects (which is
+ * evidence, not an offer) had inverted the order of the conversation.
  */
 const primaryLinks = [
   { to: '/', labelKey: 'nav.home' },
   { to: '/services', labelKey: 'nav.services' },
   { to: '/projects', labelKey: 'nav.projects' },
   { to: '/about', labelKey: 'nav.about', submenu: true },
-  { to: '/gallery', labelKey: 'nav.gallery' },
-  { to: '/blog', labelKey: 'nav.blog' },
-  { to: '/resume', labelKey: 'nav.resume' },
   { to: '/contact', labelKey: 'nav.contact' },
 ];
 
-/** The About section's own pages. */
+/** The About section's own pages. `resume` joined them when the primary nav went to five. */
 const aboutLinks = [
   { to: '/about', labelKey: 'nav.aboutMe' },
   { to: '/about/timeline', labelKey: 'nav.timeline' },
   { to: '/about/skills', labelKey: 'nav.skills' },
   { to: '/about/testimonials', labelKey: 'nav.testimonials' },
+  { to: '/resume', labelKey: 'nav.resume' },
 ];
 
 /* ── element references ──────────────────────────────────────────────────── */
@@ -512,6 +521,9 @@ const nextChangeText = computed(() => {
               >
                 <span class="lang__code">{{ meta.short }}</span>
                 <span class="lang__name">{{ meta.native }}</span>
+                <span v-if="!meta.maintained" class="lang__note">
+                  {{ t('nav.localeMaintenance') }}
+                </span>
               </button>
             </li>
           </ul>
@@ -915,6 +927,15 @@ const nextChangeText = computed(() => {
 
 .lang__name {
   font-size: var(--step--1);
+}
+
+/* Four locales are frozen at their last translation and fall back to English; say so here
+   rather than letting the visitor discover it mid-page. Pushed to the trailing edge so the
+   language names stay aligned with each other. */
+.lang__note {
+  margin-inline-start: auto;
+  font-size: var(--step--1);
+  color: var(--fg-faint);
 }
 
 .site-nav__menu-toggle {

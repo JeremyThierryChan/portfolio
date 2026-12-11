@@ -113,6 +113,11 @@ export default {
     title: 'Benvenuto nel mio sito',
     sub1: 'Sono contento che tu sia qui. Qui troverai tutto su di me — il mio percorso, le mie competenze e i miei lavori.',
     sub2: 'Ancora in costruzione, ma chi non lo è?',
+    /* The hero fact strip answers "who is this" before it answers "where are you" —
+       the first two labels name the roles and the languages, not the logistics. */
+    langLabel: 'Lingue',
+    doesLabel: 'Cosa faccio',
+    statusLabel: 'Ora',
     liveLabel: 'Dal 22 marzo 2002 alle 6:23, ho già vissuto',
     aboutTitle: 'Chi sono',
     aboutDesc: 'Chi sono, cosa ho fatto e come penso. Il mio percorso e gli strumenti che uso — tutto in un unico posto.',
@@ -463,6 +468,8 @@ export default {
     styleNow: 'Al momento {style} · {window}',
     sourceLabel: 'Codice sorgente',
     socialLabel: 'Link social',
+    /* Names the footer's site-pages landmark; these pages left the primary nav. */
+    siteLabel: 'Pagine del sito',
     /* The footer's outgoing-links heading. It doubles as the nav landmark's
        accessible name via aria-labelledby, so it is the words on screen. */
     friendLinks: 'Link',

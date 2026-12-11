@@ -136,7 +136,8 @@ resolver and by the UI's safe-degradation rules.
 | `projects.js` | `projects` | 25 entries. `tech` is a **string array**, not a comma string. `tier` ∈ `'featured'` \| `'listed'` \| `'archived'`. |
 | `timeline.js` | `timeline` | 50 entries. Ordered **newest first**. |
 | `skills.js` | `skills` | 21 entries. `evidence[]` lives inside `i18n.<locale>` and holds checkable facts; `usage` replaced a self-rated `level` percentage. |
-| `gallery.js` | `gallery` | 14 entries. |
+| `gallery.js` | `gallery` | 14 entries. Event records; none has an image yet, so each renders the drawn placeholder. |
+| `photos.js` | `photos` | 32 entries, **generated** — never edit by hand. `npm run photos` rebuilds it from `待添加内容/`. `spec.*` fields are nullable independently; readers omit an absent row instead of printing an unknown. |
 | `testimonials.js` | `testimonials` | 5 entries. Quotations — see the `（译文）` rule above. |
 | `posts.js` | `posts` | 3 entries. |
 | `profile.js` | `profile` | site identity, positioning, contact, socials. Objects, not arrays. |
@@ -144,6 +145,27 @@ resolver and by the UI's safe-degradation rules.
 | `services.js` | `services` | 9 entries. What can be *hired*, as opposed to what has been *built*. `order` is a curated render order; `includes` is an array of strings inside `i18n.<locale>`. |
 | `audiences.js` | `audiences` | 4 identities plus the `all` option. Drives the visitor-identity control and the CV variant mapping. |
 | `links.js` | `links` | The footer's outgoing links. `name` is a proper noun at the top level; `url` must be a real absolute `http(s)` address, asserted by `verify-content` — a control with no destination is a defect here, not a placeholder. `order` is curated. |
+
+### `photos.js` is generated, and generated means disposable
+
+`scripts/import-photos.mjs` reads the images in `待添加内容/`, extracts capture metadata
+with a pure-JS EXIF reader (`scripts/lib/exif.mjs` — deliberately NOT `mdls`, which reads
+Spotlight and routinely returns nothing for a file dragged in moments ago), writes two
+web-sized JPEGs per photograph into `public/photos/`, and rewrites this file. Re-running it
+deletes every generated file in that folder it no longer references.
+
+Three consequences:
+
+- a manual edit to `photos.js` is lost on the next import;
+- `title` is the capture date, because a title is the owner's words and the importer must
+  not invent one — `spec` is the substance of each entry and is fully populated;
+- `spec` is nullable FIELD BY FIELD. One photograph here carries aperture, shutter and ISO
+  but no body, lens or capture date, so every reader omits an absent row rather than
+  rendering an empty cell or a placeholder character.
+
+Filtering by camera body or lens is deliberately NOT offered, on the owner's instruction.
+`category` is tagged `'photography'` in the page, not in the generated file, so the file
+stays a pure reflection of the folder.
 
 ### Field additions beyond the original contract
 

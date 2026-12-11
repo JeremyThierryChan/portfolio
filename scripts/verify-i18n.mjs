@@ -20,7 +20,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, join, relative, extname } from 'node:path';
 
-import { ENUM_LABEL_NAMESPACE, distinctValues } from '../src/content/index.js';
+import { ENUM_LABEL_NAMESPACE, distinctValues, MAINTAINED_LOCALES } from '../src/content/index.js';
 import { content } from '../src/content/index.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -76,14 +76,47 @@ const EN = LOCALES.en;
 
 section('Locale files');
 ok('reference locale loaded', `${EN.size} keys`);
+
+/*
+ * `MAINTAINED_LOCALES` (src/content/index.js) is the contract this section enforces.
+ *
+ * Six locales ship but only English and Chinese are kept current, so a missing key means
+ * two different things depending on which locale it is missing from:
+ *
+ *   - in a MAINTAINED locale it is a defect — the owner has promised that language works,
+ *     and a fallback there is an English sentence appearing mid-page for a Chinese reader;
+ *   - in a FROZEN locale it is expected — those four are pinned at their last translation
+ *     and every key added since falls back. Reporting that as a failure would either block
+ *     all new copy or force four translations nobody asked for.
+ *
+ * Before this was explicit, a missing key in `zh` was only an INFO line, so the one locale
+ * that actually matters could have decayed silently while the build stayed green.
+ */
 for (const code of LOCALE_CODES.slice(1)) {
+  const maintained = MAINTAINED_LOCALES.includes(code);
   const missing = [...EN].filter((k) => !LOCALES[code].has(k));
   const extra = [...LOCALES[code]].filter((k) => !EN.has(k));
+
   if (missing.length === 0 && extra.length === 0) {
     ok(`${code}: key set identical to en`, `${LOCALES[code].size} keys`);
+  } else if (maintained) {
+    bad(`${code}: MAINTAINED locale must match en`, [
+      missing.length ? `${missing.length} missing` : '',
+      extra.length ? `${extra.length} stale` : '',
+    ].filter(Boolean).join(', '));
+    for (const key of missing.slice(0, 5)) console.log(`        \x1b[31m✗\x1b[0m missing: ${key}`);
   } else {
-    info(`${code}: ${missing.length} key(s) fall back to English`,
+    info(`${code}: ${missing.length} key(s) fall back to English (frozen locale)`,
       extra.length ? `+ ${extra.length} stale key(s)` : '');
+  }
+}
+
+/* A frozen locale that happens to be complete is worth knowing about: it means the note in
+   the language switcher is currently a lie, or that it has just been finished. */
+for (const code of LOCALE_CODES.slice(1)) {
+  if (MAINTAINED_LOCALES.includes(code)) continue;
+  if (![...EN].some((k) => !LOCALES[code].has(k))) {
+    info(`${code}: frozen but fully translated — flip \`maintained\` if that is intended`);
   }
 }
 

@@ -37,7 +37,16 @@ export const profile = {
       en: {
         based: 'Wenzhou, Zhejiang',
         available: 'China & international travel',
-        line: 'Language, trade and technology — one operator.',
+        /*
+         * The h1 used to read "Language, trade and technology — one operator." That names
+         * three FIELDS and never says what he is, so a visitor could not tell an
+         * interpreter from a trader from a developer — and he is all three. Rewritten to
+         * three verbs on the owner's instruction (2026-12): the first line of the site now
+         * answers "who is this" instead of posing a slogan.
+         */
+        line: 'I interpret, I trade, and I build the software that holds both together.',
+        languages: 'Chinese · English · French · German (interpreting)',
+        does: 'Interpreting · cross-border trade · websites and internal systems',
         summary:
           'I interpret between Chinese, English, French and German. I help cross-border businesses find suppliers, agree specifications and ship. And I build the websites and internal systems that hold it together. Based in Wenzhou, working across China and abroad.',
         availability: 'Currently taking on new work.',
@@ -46,7 +55,9 @@ export const profile = {
       zh: {
         based: '浙江温州',
         available: '中国各地与海外',
-        line: '语言、贸易与技术——一个人就能办。',
+        line: '我做口译、做跨境贸易，也写让这两件事运转起来的代码。',
+        languages: '中 · 英 · 法 · 德（口译）',
+        does: '口译 · 跨境贸易 · 网站与内部系统',
         summary:
           '我在中文、英文、法文和德文之间做口译。我帮跨境企业找供应商、确认规格并安排出货。我还搭建让这些事情运转起来的网站和内部系统。我常驻温州，在中国和海外工作。',
         availability: '目前可以承接新的工作。',

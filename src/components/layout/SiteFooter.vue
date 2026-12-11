@@ -90,6 +90,26 @@ function unlinkedLabel(social) {
         <p v-if="currentWindow" class="site-footer__style">{{ styleNow }}</p>
       </div>
 
+      <!--
+        Site pages that left the primary nav when it went from eight entries to five.
+        Without this they would be reachable only from the home page's content index, so a
+        visitor already reading /projects would have no way to reach the gallery. This
+        footer is on every page, which is exactly why it is the right home for them.
+      -->
+      <nav class="site-footer__sitemap" :aria-label="t('footer.siteLabel')">
+        <ul class="site-footer__sitemap-list">
+          <li>
+            <RouterLink class="site-footer__sitemap-link" to="/gallery">{{ t('nav.gallery') }}</RouterLink>
+          </li>
+          <li>
+            <RouterLink class="site-footer__sitemap-link" to="/blog">{{ t('nav.blog') }}</RouterLink>
+          </li>
+          <li>
+            <RouterLink class="site-footer__sitemap-link" to="/tutoring">{{ t('tutoring.title') }}</RouterLink>
+          </li>
+        </ul>
+      </nav>
+
       <nav class="site-footer__socials" :aria-label="t('footer.socialLabel')">
         <ul class="site-footer__list">
           <li v-for="social in socials" :key="social.id" class="site-footer__item">
@@ -278,6 +298,43 @@ function unlinkedLabel(social) {
 /* The note gives way first when the column is narrow. */
 .friend-link__note {
   color: var(--fg-faint);
+}
+
+/* ── site pages that left the primary nav ────────────────────────────────── */
+
+.site-footer__sitemap {
+  min-inline-size: 0;
+}
+
+.site-footer__sitemap-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer__sitemap-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-xs);
+
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--fg-muted);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.site-footer__sitemap-link:hover {
+  color: var(--fg);
+}
+
+.site-footer__sitemap-link:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
 }
 
 /* ── socials ─────────────────────────────────────────────────────────────── */
