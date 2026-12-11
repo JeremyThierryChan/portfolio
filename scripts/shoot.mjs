@@ -65,25 +65,29 @@ function serve() {
     let file = resolve(DIST, `.${pathname}`);
     if (pathname.endsWith('/')) file = join(file, 'index.html');
 
-    try {
-      const body = await readFile(file);
-      res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
-      res.end(body);
-    } catch {
-      // Astro's default output is a DIRECTORY per route (/scene/02/index.html), so a request
-      // without a trailing slash has to be retried as one before falling back to the shell.
-      try {
-        res.writeHead(200, { 'content-type': TYPES['.html'] });
-        res.end(await readFile(join(file, 'index.html')));
-      } catch {
-        try {
-          res.writeHead(200, { 'content-type': TYPES['.html'] });
-          res.end(await readFile(join(DIST, 'index.html')));
-        } catch {
-          res.writeHead(404).end('not found');
-        }
-      }
-    }
+    /*
+     * Read FIRST, then write the status.
+     *
+     * The previous version called writeHead(200) and then awaited readFile inside the same
+     * try — so a read that failed after the header was sent fell through to a second
+     * writeHead(404) and crashed the server with ERR_HTTP_HEADERS_SENT. A static server that
+     * dies on a missing file is worse than one that 404s.
+     *
+     * Resolution order: the file itself; then the same path as a directory (Astro emits
+     * /scene/02/index.html); then the app shell, which is what a client route needs.
+     */
+    const attempt = async (candidate) => {
+      try { return { body: await readFile(candidate), type: TYPES[extname(candidate)] }; }
+      catch { return null; }
+    };
+
+    const found = (await attempt(file))
+      ?? (await attempt(join(file, 'index.html')))
+      ?? (await attempt(join(DIST, 'index.html')));
+
+    if (!found) { res.writeHead(404).end('not found'); return; }
+    res.writeHead(200, { 'content-type': found.type ?? TYPES['.html'] });
+    res.end(found.body);
   });
   return new Promise((done) => {
     server.listen(0, '127.0.0.1', () => done({ server, port: server.address().port }));
@@ -221,6 +225,7 @@ const shots = [
   { name: 'creation-1280', path: '/', station: '01', width: 1280, height: 800 },
   { name: 'visual-1280', path: '/', station: '02', width: 1280, height: 800 },
   { name: 'visual-phone', path: '/', station: '02', width: 390, height: 844, isMobile: true },
+  { name: 'language-1280', path: '/', station: '04', width: 1280, height: 800 },
   { name: 'exploration-1280', path: '/', station: '05', width: 1280, height: 800 },
   { name: 'archive-1280', path: '/', station: '06', width: 1280, height: 800 },
   /* Isolation shots: only one station on screen, to attribute anything unexplained. */

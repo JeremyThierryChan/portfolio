@@ -15,7 +15,7 @@
     "build:all": "npm run build:archive && npm run build && node scripts/merge-archive.mjs",
     "shoot": "node scripts/shoot.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:visual": "node scripts/shoot.mjs"
+    "test:visual": "npm run build:all && node scripts/shoot.mjs --no-build"
   },
   "dependencies": {
     "@astrojs/react": "^4.4.2",

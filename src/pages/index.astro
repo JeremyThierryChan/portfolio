@@ -68,6 +68,7 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
         <span class="hud__item" data-hud="00">00 · Identity</span>
         <span class="hud__item" data-hud="01">01 · Creation</span>
         <span class="hud__item" data-hud="02">02 · Visual</span>
+        <span class="hud__item" data-hud="04">04 · Language</span>
         <span class="hud__item" data-hud="05">05 · Exploration</span>
         <span class="hud__item" data-hud="06">06 · Archive</span>
       </p>
@@ -228,6 +229,7 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
          another station's content. */
       [data-station='01'] .identity,
       [data-station='02'] .identity,
+      [data-station='04'] .identity,
       [data-station='05'] .identity,
       [data-station='06'] .identity {
         opacity: 0;
@@ -239,6 +241,7 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
          corridor, so it goes with it. */
       [data-station='01'] .stage,
       [data-station='02'] .stage,
+      [data-station='04'] .stage,
       [data-station='05'] .stage,
       [data-station='06'] .stage {
         background: none;
@@ -262,15 +265,18 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
       .hud__item[data-hud='00'] { display: inline; }
       [data-station='01'] .hud__item[data-hud='00'],
       [data-station='02'] .hud__item[data-hud='00'],
+      [data-station='04'] .hud__item[data-hud='00'],
       [data-station='05'] .hud__item[data-hud='00'],
       [data-station='06'] .hud__item[data-hud='00'] { display: none; }
       [data-station='01'] .hud__item[data-hud='01'] { display: inline; }
       [data-station='02'] .hud__item[data-hud='02'] { display: inline; }
+      [data-station='04'] .hud__item[data-hud='04'] { display: inline; }
       [data-station='05'] .hud__item[data-hud='05'] { display: inline; }
       [data-station='06'] .hud__item[data-hud='06'] { display: inline; }
 
       [data-station='01'] .scroll-hint,
       [data-station='02'] .scroll-hint,
+      [data-station='04'] .scroll-hint,
       [data-station='05'] .scroll-hint,
       [data-station='06'] .scroll-hint { opacity: 0; }
 

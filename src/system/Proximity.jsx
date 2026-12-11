@@ -22,7 +22,18 @@ import { useRef } from 'react';
  *   - the test runs in useFrame against the live camera, not in React state. A distance that
  *     updates sixty times a second has no business re-rendering a component tree.
  */
-export default function Proximity({ origin, radius = 28, children }) {
+/*
+ * 20, not 28.
+ *
+ * The radius started at 28 to be safe, and the first six-station measurement showed the cost:
+ * station 01's viewpoint is 21.2 units from station 02's, so the whole image corridor — 32
+ * textures — was mounted while the visitor was looking at the constellation, and the frame rate
+ * at that station fell from 60 to 36.9. Twenty units keeps a station mounted only while its
+ * content can plausibly be seen (fog ends at 16) without carrying a neighbour's textures.
+ */
+const PROXIMITY_RADIUS = 20;
+
+export default function Proximity({ origin, radius = PROXIMITY_RADIUS, children }) {
   const group = useRef(null);
   const { camera } = useThree();
 

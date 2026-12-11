@@ -69,6 +69,20 @@ export const STATIONS = [
     arc: 3,
   },
   {
+    id: '04',
+    label: 'Language',
+    /*
+     * Far to one side on purpose. Station 02's corridor spans world z -26..-58, and a station
+     * whose camera sits inside that span gets the corridor drawn obliquely across its frame.
+     * At x -30 the distance to station 02's origin is 34 units — beyond the 28-unit proximity
+     * radius — so the corridor is not mounted at all here.
+     */
+    view: [-30, 2, -30],
+    target: [-30, 2, -38],
+    origin: [-30, 2, -34],
+    arc: 1.8,
+  },
+  {
     id: '05',
     label: 'Exploration',
     /*

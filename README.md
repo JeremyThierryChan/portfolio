@@ -60,7 +60,8 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.pw-browsers" npx playwright install chromium
 - ✅ 01 Creation（25 块按 tier 分三层壳）· 05 Exploration（50 条时间线绕成螺旋）
 - ✅ 06 Archive（静止的方碑 + 旧站配色碎片；**点击或键盘链接进入 /portfolio/archive/**）
 - ✅ 归档可达性已被验证：`/portfolio/archive/` 返回 200 且含旧站挂载点
-- ⬜ 04 Language
+- ✅ 04 Language（四层语言膜，层距缓慢呼吸）
+- ✅ **六站全部接入**（03 Sound 按你的决定不做）
 - ⬜ 站点间转场、HUD 进度、键盘探索模式、移动端降级链
 - ⬜ 03 Sound（**按决定暂不做**）
 - ⬜ Rapier 物理（只计划用在 01 Creation）
@@ -69,6 +70,8 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.pw-browsers" npx playwright install chromium
 
 - **Experience 打包 870 KB / gzip 236 KB**，目前随首屏一起加载。代码分割待做。
 - **没有真机性能数据**。自适应 DPR 与降级链还没实现，等场景多起来再按实测调。
+- **手机端 02 站有偶发卡顿**：`visual-phone` 实测 p95 66.6ms（中位数 16.7ms），是 32 张纹理一次性上传造成的掉帧。需要在移动端分批上传或先降分辨率。
+- **站点按 20 单位半径挂载**。这个值是被实测逼出来的：28 单位时，01 站会把 02 站的 32 张纹理一起挂载，帧率从 60 掉到 36.9。
 - **a11y**：静态内容已完整可读，但键盘探索模式、焦点管理、屏幕阅读器播报尚未实现。
 - **CI 只验证构建**，不跑视觉自检（CI 装浏览器代价大）。视觉自检目前是本机步骤。
 - 旧站的 `canonical` / `og:url` 仍指向 `/portfolio/`，归档页其实不该和新站争索引——待改成归档地址或移除。

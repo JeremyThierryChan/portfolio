@@ -3,6 +3,7 @@ import World from './World.jsx';
 import Identity from '../scenes/00-identity/Identity.jsx';
 import Creation from '../scenes/01-creation/Creation.jsx';
 import Visual from '../scenes/02-visual/Visual.jsx';
+import Language from '../scenes/04-language/Language.jsx';
 import Exploration from '../scenes/05-exploration/Exploration.jsx';
 import Archive from '../scenes/06-archive/Archive.jsx';
 import { STATIONS } from './stations.js';
@@ -69,6 +70,12 @@ export default function Experience() {
           {(solo === null || solo === '01') && (
             <Proximity origin={originOf('01')}>
               <Creation mood={mood} reduced={reduced} />
+            </Proximity>
+          )}
+
+          {(solo === null || solo === '04') && (
+            <Proximity origin={originOf('04')}>
+              <Language mood={mood} reduced={reduced} />
             </Proximity>
           )}
 
