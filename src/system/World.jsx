@@ -1,6 +1,8 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { PerformanceMonitor } from '@react-three/drei';
+import { deviceProfile } from './quality.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { moodForDate } from './palette.js';
+import { MOODS, moodForDate } from './palette.js';
 import CameraRig from './CameraRig.jsx';
 
 /**
@@ -54,6 +56,48 @@ function PointerRig({ reduced, base }) {
   return null;
 }
 
+/**
+ * Adaptive pixel ratio.
+ *
+ * drei's monitor samples frame times and reports which way things are going; this only decides
+ * what to do about it, inside the device's bounds. Small factors on purpose — a visible jump in
+ * sharpness is worse than a frame or two of cost, and the monitor already averages.
+ */
+function AdaptiveDpr({ bounds }) {
+  const setDpr = useThree((state) => state.setDpr);
+  const gl = useThree((state) => state.gl);
+  const applied = useRef(null);
+  const [floor, ceiling] = bounds;
+
+  /*
+   * GUARDED, and the guard is the point.
+   *
+   * The first version called setDpr on every hint. Changing the pixel ratio resizes the drawing
+   * buffer, so doing it repeatedly is far more expensive than the pixels it saves: measured
+   * under SwiftShader the whole site fell from 60 fps to 4-14 fps and never recovered, because
+   * each resize made the next sample worse, which triggered another decline.
+   *
+   * Now a step is only taken when it moves the ratio by at least 0.15, so the system settles
+   * after a couple of adjustments instead of thrashing.
+   */
+  const step = (factor) => {
+    const current = applied.current ?? gl.getPixelRatio();
+    const next = Math.min(ceiling, Math.max(floor, current * factor));
+    if (Math.abs(next - current) < 0.15) return;
+    applied.current = next;
+    setDpr(next);
+  };
+
+  return (
+    <PerformanceMonitor
+      ms={600}
+      bounds={() => [45, 58]}
+      onDecline={() => step(0.82)}
+      onIncline={() => step(1.12)}
+    />
+  );
+}
+
 /** A single moving light so metal surfaces respond to the pointer. */
 function PointerLight({ mood }) {
   const light = useRef(null);
@@ -87,12 +131,6 @@ export default function World({
 
   // Read once at mount: the mood is a property of when the visit started. Re-evaluating it
   // every frame would restyle the world mid-scroll at 07:00 and 12:00.
-  const mood = useMemo(() => moodForDate(), []);
-  const reduced = useMemo(
-    () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
-    [],
-  );
-
   /*
    * Measurement mode.
    *
@@ -100,8 +138,32 @@ export default function World({
    * so reading the canvas from outside a frame — which is what a test harness does — returns
    * transparent black and is indistinguishable from a broken scene. On only for ?capture=1,
    * so no real visitor pays for it.
+   *
+   * Declared BEFORE the mood, because the mood reads it. Putting it after produced a temporal
+   * dead zone error on every page load — "Cannot access 'h' before initialization" — which took
+   * the whole site down rather than just the palette override.
    */
   const capture = useMemo(() => new URLSearchParams(window.location.search).has('capture'), []);
+  const profile = useMemo(() => deviceProfile(), []);
+
+  /*
+   * The palette follows the visitor's clock — except during capture, where ?mood= pins it.
+   * Without that, two screenshots hours apart measure different colours and no before/after
+   * comparison means anything. The override only exists under ?capture=1, so no visitor can
+   * ever see a mood that is not their own.
+   */
+  const mood = useMemo(() => {
+    if (capture) {
+      const forced = new URLSearchParams(window.location.search).get('mood');
+      if (forced && MOODS[forced]) return MOODS[forced];
+    }
+    return moodForDate();
+  }, [capture]);
+
+  const reduced = useMemo(
+    () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+    [],
+  );
 
   useEffect(() => {
     setMode(supportsWebGL() ? '3d' : 'fallback');
@@ -119,7 +181,12 @@ export default function World({
   return (
     <div className="world" aria-hidden="true">
       <Canvas
-        dpr={[1, 2]}
+        /*
+         * Bounds come from the device profile, not from a constant: a phone at 2x is four times
+         * the fill cost of 1x for detail it cannot resolve at that size. The monitor below moves
+         * the ratio inside these bounds as frame time dictates.
+         */
+        dpr={profile.dpr}
         camera={camera}
         gl={{
           antialias: true,
@@ -128,6 +195,7 @@ export default function World({
           preserveDrawingBuffer: capture,
         }}
       >
+        <AdaptiveDpr bounds={profile.dpr} />
         <color attach="background" args={[mood.background]} />
         {/* Fog is the depth cue that makes seven stations feel like one space. */}
         <fog attach="fog" args={[mood.background, fog[0], fog[1]]} />

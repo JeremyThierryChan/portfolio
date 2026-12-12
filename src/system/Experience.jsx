@@ -62,37 +62,37 @@ export default function Experience() {
       {({ mood, reduced }) => (
         <>
           {(solo === null || solo === '00') && (
-            <Proximity origin={originOf('00')}>
+            <Proximity id="00" origin={originOf('00')}>
               <Identity mood={mood} reduced={reduced} />
             </Proximity>
           )}
 
           {(solo === null || solo === '01') && (
-            <Proximity origin={originOf('01')}>
+            <Proximity id="01" origin={originOf('01')}>
               <Creation mood={mood} reduced={reduced} />
             </Proximity>
           )}
 
           {(solo === null || solo === '04') && (
-            <Proximity origin={originOf('04')}>
+            <Proximity id="04" origin={originOf('04')}>
               <Language mood={mood} reduced={reduced} />
             </Proximity>
           )}
 
           {(solo === null || solo === '05') && (
-            <Proximity origin={originOf('05')}>
+            <Proximity id="05" origin={originOf('05')}>
               <Exploration mood={mood} reduced={reduced} />
             </Proximity>
           )}
 
           {(solo === null || solo === '06') && (
-            <Proximity origin={originOf('06')}>
+            <Proximity id="06" origin={originOf('06')}>
               <Archive mood={mood} />
             </Proximity>
           )}
 
           {showVisual && (solo === null || solo === '02') && (
-            <Proximity origin={originOf('02')}>
+            <Proximity id="02" origin={originOf('02')}>
               <Visual />
             </Proximity>
           )}

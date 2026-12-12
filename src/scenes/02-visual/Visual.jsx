@@ -1,7 +1,8 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import { photos } from '../../../legacy/src/content/photos.js';
+import { deviceProfile } from '../../system/quality.js';
 
 /**
  * STATION 02 — Visual. The image field.
@@ -115,14 +116,39 @@ function Photograph({ item }) {
 export default function Visual() {
   // Rendered once; the list never changes at runtime.
   const items = useMemo(() => LAYOUT, []);
+  const profile = useMemo(() => deviceProfile(), []);
+  const [count, setCount] = useState(() => Math.min(profile.photoInitial, items.length));
+
+  /*
+   * Stagger the texture uploads.
+   *
+   * All 32 arriving at once produced a p95 frame time of 66 ms on a phone viewport — four
+   * dropped frames in a row, which reads as a stutter exactly when the station appears. The
+   * first batch fills the corridor near end; the rest follow a batch at a time, spreading the
+   * upload cost over about a second.
+   */
+  useEffect(() => {
+    if (count >= items.length) return undefined;
+    const timer = setTimeout(
+      () => setCount((current) => Math.min(items.length, current + profile.photoBatch)),
+      profile.photoDelay,
+    );
+    return () => clearTimeout(timer);
+  }, [count, items.length, profile]);
 
   return (
     <group>
-      <Suspense fallback={null}>
-        {items.map((item) => (
-          <Photograph key={item.id} item={item} />
-        ))}
-      </Suspense>
+      {/*
+        One Suspense boundary PER photograph, not one around the group.
+        useTexture suspends, and a single shared boundary would fall back to null for the whole
+        corridor every time another photograph started loading — unmounting, and then
+        re-uploading, everything already on screen.
+      */}
+      {items.slice(0, count).map((item) => (
+        <Suspense key={item.id} fallback={null}>
+          <Photograph item={item} />
+        </Suspense>
+      ))}
     </group>
   );
 }

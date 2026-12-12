@@ -33,9 +33,11 @@ import { useRef } from 'react';
  */
 const PROXIMITY_RADIUS = 20;
 
-export default function Proximity({ origin, radius = PROXIMITY_RADIUS, children }) {
+export default function Proximity({ origin, radius = PROXIMITY_RADIUS, children, id }) {
   const group = useRef(null);
   const { camera } = useThree();
+  const capture = typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).has('capture');
 
   useFrame(() => {
     if (!group.current) return;
@@ -43,6 +45,12 @@ export default function Proximity({ origin, radius = PROXIMITY_RADIUS, children 
     const dy = camera.position.y - origin[1];
     const dz = camera.position.z - origin[2];
     group.current.visible = Math.sqrt(dx * dx + dy * dy + dz * dz) < radius;
+
+    // Capture-only: which stations are actually being drawn. A frame-rate problem is almost
+    // always "one more station is mounted than you think", and this is the only way to see it.
+    if (capture && id) {
+      window.__mounted = { ...(window.__mounted ?? {}), [id]: group.current.visible };
+    }
   });
 
   return (

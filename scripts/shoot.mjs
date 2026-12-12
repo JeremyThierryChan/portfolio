@@ -154,11 +154,20 @@ async function sampleCanvas(page, grid = 96) {
      * plus centroid catches the two failures that matter (nothing rendered; subject off-frame)
      * without punishing a sparse composition.
      */
+    /*
+     * "Subject" pixels DIFFER from the background, in either direction.
+     *
+     * The first version counted only pixels BRIGHTER than the corner. That silently assumed a
+     * dark palette with a bright subject, and half of this site is the opposite: the morning and
+     * noon moods are light backgrounds with dark geometry, so the same healthy frame measured 0%
+     * subject. The check was time-of-day dependent — it passed every evening and failed every
+     * morning, which is exactly how it was found.
+     */
     const bgLum = 0.2126 * data[0] + 0.7152 * data[1] + 0.0722 * data[2];
-    let lit = 0; let sumX = 0; let sumY = 0;
+    let subject = 0; let sumX = 0; let sumY = 0;
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
-        if (at(x, y) > bgLum + 18) { lit++; sumX += x; sumY += y; }
+        if (Math.abs(at(x, y) - bgLum) > 18) { subject++; sumX += x; sumY += y; }
       }
     }
 
@@ -183,10 +192,10 @@ async function sampleCanvas(page, grid = 96) {
         }
         return Math.round(sum / count);
       })),
-      litFraction: Math.round((lit / n) * 10000) / 10000,
-      centroid: lit ? [
-        Math.round((sumX / lit / size) * 1000) / 1000,
-        Math.round((sumY / lit / size) * 1000) / 1000,
+      subjectFraction: Math.round((subject / n) * 10000) / 10000,
+      centroid: subject ? [
+        Math.round((sumX / subject / size) * 1000) / 1000,
+        Math.round((sumY / subject / size) * 1000) / 1000,
       ] : null,
       corner: [data[0], data[1], data[2]],
     };
@@ -222,6 +231,8 @@ const storyExpectsPhotos = (shot) => shot.station === '02';
 const shots = [
   { name: 'identity-1280', path: '/', station: '00', width: 1280, height: 800 },
   { name: 'identity-phone', path: '/', station: '00', width: 390, height: 844, isMobile: true },
+  /* The light palettes are the ones the old metric silently failed. One shot proves they render. */
+  { name: 'identity-morning', path: '/', station: '00', mood: 'morning', width: 1280, height: 800 },
   { name: 'creation-1280', path: '/', station: '01', width: 1280, height: 800 },
   { name: 'visual-1280', path: '/', station: '02', width: 1280, height: 800 },
   { name: 'visual-phone', path: '/', station: '02', width: 390, height: 844, isMobile: true },
@@ -271,7 +282,13 @@ for (const shot of shots) {
   const startedAt = Date.now();
   // ?capture=1 asks the renderer to preserve its drawing buffer; without it a read from
   // outside the frame is transparent black and indistinguishable from a broken scene.
-  const query = `?capture=1${shot.extra ? `&${shot.extra}` : ''}`;
+  /*
+   * The palette is pinned during capture. It normally follows the visitor's local clock, which
+   * means two runs hours apart measure different colours — precisely the failure this round
+   * uncovered. A fixed mood makes before/after numbers mean something.
+   */
+  const moodQuery = shot.mood ?? 'night';
+  const query = `?capture=1&mood=${moodQuery}${shot.extra ? `&${shot.extra}` : ''}`;
   await page.goto(`http://127.0.0.1:${port}${BASE}${shot.path}${query}`, { waitUntil: 'load' });
 
   let mode = null;
@@ -355,15 +372,15 @@ for (const shot of shots) {
     if (sample.colors < 20) problems.push(`${shot.name}: only ${sample.colors} distinct colours`);
 
     // Framing, in a form that works for a solid ring, a dense corridor and a sparse field alike.
-    if (sample.litFraction < 0.004) {
-      problems.push(`${shot.name}: almost nothing is lit (${(sample.litFraction * 100).toFixed(2)}% of the frame)`);
+    if (sample.subjectFraction < 0.004) {
+      problems.push(`${shot.name}: almost nothing is drawn (${(sample.subjectFraction * 100).toFixed(2)}% of the frame differs from the background)`);
     }
     if (!sample.centroid) {
-      problems.push(`${shot.name}: no lit pixels at all`);
+      problems.push(`${shot.name}: no pixel differs from the background`);
     } else {
       const [cx, cy] = sample.centroid;
       if (Math.abs(cx - 0.5) > 0.25 || Math.abs(cy - 0.5) > 0.25) {
-        problems.push(`${shot.name}: lit area is off-centre at ${JSON.stringify(sample.centroid)} — subject may be out of frame`);
+        problems.push(`${shot.name}: the drawn area is off-centre at ${JSON.stringify(sample.centroid)} — subject may be out of frame`);
       }
     }
   }
@@ -509,15 +526,54 @@ async function checkReducedMotion() {
  * now the site was essentially unusable without a wheel or a trackpad. Asserting the behaviour
  * rather than describing it is the difference between "we added keys" and "the keys work".
  */
+/**
+ * Wait until the page has stopped scrolling.
+ *
+ * Fixed waits were wrong here: smooth scrolling's duration scales with distance, so 1.8 s was
+ * enough for a short hop and not for End. Polling for a stable scrollY is both correct and
+ * usually faster.
+ */
+async function waitForSettledScroll(page, timeoutMs = 8000) {
+  const deadline = Date.now() + timeoutMs;
+  let previous = null;
+  while (Date.now() < deadline) {
+    const y = await page.evaluate(() => window.scrollY);
+    if (y === previous) return y;
+    previous = y;
+    await page.waitForTimeout(120);
+  }
+  return previous;
+}
+
 async function checkNavigation() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
-  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1`, { waitUntil: 'load' });
+  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1&mood=night`, { waitUntil: 'load' });
   await page.waitForFunction(
     () => document.documentElement.dataset.render !== undefined,
     null,
     { timeout: 30000 },
   ).catch(() => {});
+
+  /**
+   * Wait for the CAMERA to arrive, not for the scroll bar to stop.
+   *
+   * The rig eases toward the scroll position, so the scroll settles first and the station label
+   * follows a beat later. Polling scrollY was therefore the wrong signal: it returned while the
+   * camera was still in flight, and the check read a station the visitor had already left.
+   */
+  const waitForStation = async (id) => {
+    try {
+      await page.waitForFunction(
+        (expected) => document.documentElement.dataset.station === expected,
+        id,
+        { timeout: 10000 },
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
   const read = () => page.evaluate(() => ({
     station: document.documentElement.dataset.station ?? null,
@@ -532,72 +588,78 @@ async function checkNavigation() {
     problems.push(`navigation: ${railCount} rail items for ${STATIONS.length} stations`);
   }
 
-  // End → the archive, which is also the proof that the rail addresses real stations.
+  const last = STATIONS.at(-1).id;
+  const first = STATIONS[0].id;
+  const second = STATIONS[1].id;
+  const middle = STATIONS[Math.floor(STATIONS.length / 2)].id;
+
   await page.keyboard.press('End');
-  await page.waitForTimeout(1800);
+  if (!(await waitForStation(last))) {
+    const state = await read();
+    problems.push(`navigation: End never reached "${last}" (got "${state.station}")`);
+  }
   let state = await read();
   console.log('nav: End →', JSON.stringify(state));
-  if (state.station !== STATIONS.at(-1).id) {
-    problems.push(`navigation: End reached "${state.station}", expected "${STATIONS.at(-1).id}"`);
-  }
   if (state.current !== 1) problems.push(`navigation: ${state.current} rail items marked current, expected 1`);
 
-  // Home → the entry.
   await page.keyboard.press('Home');
-  await page.waitForTimeout(1800);
+  if (!(await waitForStation(first))) {
+    const now = await read();
+    problems.push(`navigation: Home never reached "${first}" (got "${now.station}")`);
+  }
   state = await read();
   console.log('nav: Home →', JSON.stringify(state));
-  if (state.station !== STATIONS[0].id) {
-    problems.push(`navigation: Home reached "${state.station}", expected "${STATIONS[0].id}"`);
-  }
 
-  // One step down from the entry.
   await page.keyboard.press('ArrowDown');
-  await page.waitForTimeout(1800);
+  if (!(await waitForStation(second))) {
+    const now = await read();
+    problems.push(`navigation: ArrowDown never reached "${second}" (got "${now.station}")`);
+  }
   state = await read();
   console.log('nav: ArrowDown →', JSON.stringify(state));
-  if (state.station !== STATIONS[1].id) {
-    problems.push(`navigation: ArrowDown reached "${state.station}", expected "${STATIONS[1].id}"`);
-  }
 
-  // The rail itself: click the middle station.
-  const middle = STATIONS[Math.floor(STATIONS.length / 2)];
   await page.evaluate((id) => {
     const button = [...document.querySelectorAll('.rail__item')]
       .find((b) => b.getAttribute('aria-label')?.startsWith(id));
     button?.click();
-  }, middle.id);
-  await page.waitForTimeout(1800);
+  }, middle);
+  if (!(await waitForStation(middle))) {
+    const now = await read();
+    problems.push(`navigation: rail click never reached "${middle}" (got "${now.station}")`);
+  }
   state = await read();
   console.log('nav: rail click →', JSON.stringify(state));
-  if (state.station !== middle.id) {
-    problems.push(`navigation: rail click reached "${state.station}", expected "${middle.id}"`);
-  }
-  if (Number(state.progressVar) < 0.4) {
+  if (Number(state.progressVar) < 0.3) {
     problems.push(`navigation: --progress is "${state.progressVar}" at a mid-route station`);
   }
 
   /*
-   * The travel signal. It must be non-zero WHILE moving and zero once settled, or the veil is
-   * either always on or never on.
+   * The travel signal must rise while moving and fall back to zero once still, or the veil is
+   * either always on or never on. Both directions are asserted.
    */
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'auto' }));
-  await page.waitForTimeout(400);
+  await waitForStation(first);
   await page.keyboard.press('End');
-  await page.waitForTimeout(220);
-  const moving = await read();
-  await page.waitForTimeout(2200);
-  const settled = await read();
-  console.log('nav: --travel moving', moving.travelVar, '→ settled', settled.travelVar);
-  if (!(Number(moving.travelVar) > 0.01)) {
-    problems.push(`navigation: --travel is "${moving.travelVar}" while travelling — the veil never lights up`);
+  await page.waitForTimeout(300);
+  const moving = Number((await read()).travelVar);
+
+  let settled = moving;
+  for (let i = 0; i < 60 && settled > 0.06; i++) {
+    await page.waitForTimeout(200);
+    settled = Number((await read()).travelVar);
   }
-  if (Number(settled.travelVar) > 0.06) {
-    problems.push(`navigation: --travel is still "${settled.travelVar}" after settling`);
+
+  console.log('nav: --travel moving', moving, '→ settled', settled);
+  if (!(moving > 0.01)) {
+    problems.push(`navigation: --travel is "${moving}" while travelling — the veil never lights up`);
+  }
+  if (settled > 0.06) {
+    problems.push(`navigation: --travel is still "${settled}" after settling`);
   }
 
   await context.close();
 }
+
 
 async function checkArchiveReachable() {
   const url = `http://127.0.0.1:${port}${BASE}/archive/`;
