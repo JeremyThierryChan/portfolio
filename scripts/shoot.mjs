@@ -545,6 +545,127 @@ async function waitForSettledScroll(page, timeoutMs = 8000) {
   return previous;
 }
 
+/**
+ * The physics station, tested by pushing it.
+ *
+ * Two claims are being checked, and the first is the one that would otherwise be a lie: that the
+ * 2.2 MB physics chunk is actually deferred until the visitor arrives, and that the blocks really
+ * do yield to the pointer and then come home. "We added Rapier" is not evidence of either.
+ */
+async function checkPhysics() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+
+  const requested = new Set();
+  page.on('request', (request) => requested.add(request.url()));
+
+  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1&mood=night`, { waitUntil: 'load' });
+  await page.waitForFunction(
+    () => document.documentElement.dataset.render !== undefined,
+    null,
+    { timeout: 30000 },
+  ).catch(() => {});
+  await page.waitForTimeout(1200);
+
+  const eager = [...requested].filter((url) => url.includes('CreationPhysics'));
+  if (eager.length > 0) {
+    problems.push(`physics: the physics chunk was fetched on the ENTRY station (${eager[0]}) — it is not lazy`);
+  }
+
+  // Arrive at station 01 through the rail, which is the path a visitor would take.
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('.rail__item')]
+      .find((b) => b.getAttribute('aria-label')?.startsWith('01'));
+    button?.click();
+  });
+  await page.waitForFunction(
+    () => document.documentElement.dataset.station === '01',
+    null,
+    { timeout: 12000 },
+  ).catch(() => problems.push('physics: never arrived at station 01'));
+
+  const loaded = await page.waitForFunction(
+    () => window.__sceneStats?.['01']?.elastic === true,
+    null,
+    { timeout: 25000 },
+  ).then(() => true).catch(() => false);
+
+  if (!loaded) {
+    problems.push('physics: the elastic version never initialised at station 01');
+    await context.close();
+    return;
+  }
+
+  const read = () => page.evaluate(() => ({
+    displaced: window.__sceneStats['01'].displaced ?? null,
+    over: window.__sceneStats['01'].over ?? null,
+    worst: window.__sceneStats['01'].worst ?? null,
+
+  }));
+
+  /*
+   * Let it settle before reading "rest".
+   *
+   * The station has been turning since it mounted, so on arrival the blocks are already a little
+   * behind their rotated home positions and the servo needs a second to close the gap. Reading
+   * immediately measured 0.19 of rotation offset and called it a failure.
+   */
+  await page.waitForTimeout(1500);
+  const rest = await read();
+
+  /*
+   * Sweep, sampling as we go.
+   *
+   * Reading once after the sweep measured nothing: the servo had already pulled the blocks home
+   * before the sample was taken. The peak has to be taken during the interaction.
+   */
+  let pushed = { displaced: 0, over: 0, worst: null };
+  for (let step = 0; step < 22; step++) {
+    const angle = (step / 22) * Math.PI * 2;
+    await page.mouse.move(640 + Math.cos(angle) * 170, 400 + Math.sin(angle) * 120);
+    await page.waitForTimeout(28);
+    const now = await read();
+    if (now.displaced > pushed.displaced) pushed = now;
+  }
+
+  /*
+   * Move the pointer AWAY before measuring the return.
+   *
+   * The sphere is physical: leaving it parked on the constellation holds the blocks it touches
+   * away, which is correct behaviour and not a failure to recover. The question is whether they
+   * come home once nothing is touching them.
+   */
+  await page.mouse.move(24, 24);
+  await page.waitForTimeout(2600);
+  const returned = await read();
+
+  console.log(
+    `physics: rest ${rest.displaced} → push ${pushed.displaced} (${pushed.over} blocks moving) → return ${returned.displaced} (${returned.over} off)`,
+  );
+
+  /*
+   * REST is not zero, and should not be asserted as zero.
+   *
+   * The constellation turns continuously, so every block trails its moving home by a small
+   * amount — measured 0.073 with nothing over 0.1. That is the servo tracking a moving target,
+   * not an error, and a threshold of 0.05 would have failed a healthy station.
+   */
+  if (!(rest.displaced < 0.12)) {
+    problems.push(`physics: blocks were already displaced at rest (${rest.displaced})`);
+  }
+  if (!(rest.over === 0)) {
+    problems.push(`physics: ${rest.over} blocks were heavily off home before any input`);
+  }
+  if (!(pushed.displaced > 0.15 && pushed.over > 0)) {
+    problems.push(`physics: the pointer moved nothing (displacement ${pushed.displaced}, ${pushed.over} blocks)`);
+  }
+  if (!(returned.displaced < 0.12 && returned.over === 0)) {
+    problems.push(`physics: the blocks never came back (pushed ${pushed.displaced}, after ${returned.displaced}, ${returned.over} still off)`);
+  }
+
+  await context.close();
+}
+
 async function checkNavigation() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
@@ -691,6 +812,7 @@ if (!argv.includes('--shots-only')) {
   await checkReducedMotion();
   await checkArchiveReachable();
   await checkNavigation();
+  await checkPhysics();
 }
 
 await browser.close();
