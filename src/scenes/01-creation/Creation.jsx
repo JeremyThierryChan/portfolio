@@ -23,14 +23,21 @@ import { BLOCKS, STRENGTH } from './blocks.js';
 const CreationPhysics = lazy(() => import('./CreationPhysics.jsx'));
 
 /** The blocks themselves, shared by both renderings so they cannot drift apart. */
-function Blocks({ mood }) {
+function Blocks({ mood, onSelect, selected }) {
   return BLOCKS.map((block) => (
-    <mesh key={block.id} position={block.position} rotation={[block.phase, block.spin, 0]}>
+    <mesh
+      key={block.id}
+      position={block.position}
+      rotation={[block.phase, block.spin, 0]}
+      onPointerDown={(event) => { event.stopPropagation(); onSelect(block.id); }}
+      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { document.body.style.cursor = ''; }}
+    >
       <boxGeometry args={[block.size, block.size, block.size]} />
       <meshStandardMaterial
         color={block.tier === 'archived' ? mood.accent2 : mood.accent}
         emissive={block.tier === 'archived' ? mood.background : mood.accent}
-        emissiveIntensity={STRENGTH[block.tier]}
+        emissiveIntensity={STRENGTH[block.tier] * (selected === block.id ? 1.9 : 1)}
         roughness={0.55}
         metalness={0.15}
         transparent={block.tier === 'archived'}
@@ -47,6 +54,23 @@ export default function Creation({ mood, reduced }) {
   const [elastic, setElastic] = useState(false);
 
   /*
+   * Which block is being inspected. The selection lives here rather than in the inspector so
+   * that the scene and the panel cannot disagree: one state, two renderers.
+   */
+  const [selected, setSelected] = useState(null);
+
+  useEffect(() => {
+    const clear = () => setSelected(null);
+    window.addEventListener('station:clear', clear);
+    return () => window.removeEventListener('station:clear', clear);
+  }, []);
+
+  const select = (id) => {
+    setSelected(id);
+    window.dispatchEvent(new CustomEvent('station:inspect', { detail: { id } }));
+  };
+
+  /*
    * Hand over to physics when the visitor arrives, not on mount.
    *
    * Station 01 is close enough to station 00 to be mounted on the first frame, so mounting is the
@@ -60,6 +84,23 @@ export default function Creation({ mood, reduced }) {
     const observer = new MutationObserver(sync);
     observer.observe(root, { attributes: true, attributeFilter: ['data-station'] });
     return () => observer.disconnect();
+  }, []);
+
+  /*
+   * Fetch the physics chunk on the first scroll, without mounting it.
+   *
+   * Mounting on arrival was the right idea and the wrong moment: the download began while the
+   * visitor was already looking at the station, so the frame loop stalled exactly when the
+   * constellation appeared. Prefetching on the first scroll keeps the engine off the entry
+   * screen — nothing is fetched until the visitor moves — and has it ready before they arrive.
+   */
+  useEffect(() => {
+    const prefetch = () => {
+      import('./CreationPhysics.jsx').catch(() => {});
+      window.removeEventListener('scroll', prefetch);
+    };
+    window.addEventListener('scroll', prefetch, { once: true, passive: true });
+    return () => window.removeEventListener('scroll', prefetch);
   }, []);
 
   useFrame((state, delta) => {
@@ -96,7 +137,7 @@ export default function Creation({ mood, reduced }) {
 
   const staticCluster = (
     <group ref={cluster}>
-      <Blocks mood={mood} />
+      <Blocks mood={mood} onSelect={select} selected={selected} />
     </group>
   );
 
@@ -104,7 +145,7 @@ export default function Creation({ mood, reduced }) {
 
   return (
     <Suspense fallback={staticCluster}>
-      <CreationPhysics mood={mood} reduced={reduced} />
+      <CreationPhysics mood={mood} reduced={reduced} selected={selected} onSelect={select} />
     </Suspense>
   );
 }

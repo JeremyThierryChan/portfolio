@@ -63,7 +63,7 @@ const PUSH_STRENGTH = 9;
 /** If a block ever gets further than this from home, put it back. */
 const LOST = 6;
 
-export default function CreationPhysics({ mood, reduced }) {
+export default function CreationPhysics({ mood, reduced, selected, onSelect }) {
   const bodies = useRef([]);
   const spin = useRef(0);
   const idle = useRef(0);
@@ -98,11 +98,23 @@ export default function CreationPhysics({ mood, reduced }) {
     return () => window.removeEventListener('pointermove', engage);
   }, []);
 
-  const homes = useMemo(() => BLOCKS.map((block) => new THREE.Vector3(...block.position)), []);
+  /*
+   * Homes in WORLD space: the stations origin is added here, because the bodies live in world
+   * coordinates while their position prop is station-local.
+   *
+   * Omitting it drove all twenty-five blocks toward the world origin instead of the station —
+   * the station rendered as a cluster off the left edge, and the probe still reported a healthy
+   * 0.07 of displacement because the blocks had happily arrived at the wrong destination.
+   */
+  const homes = useMemo(
+    () => BLOCKS.map((block) => new THREE.Vector3(...block.position).add(CENTRE)),
+    [],
+  );
   const target = useMemo(() => new THREE.Vector3(), []);
   const pushPoint = useMemo(() => new THREE.Vector3(), []);
   const direction = useMemo(() => new THREE.Vector3(), []);
   const centreScratch = useMemo(() => new THREE.Vector3(), []);
+  const blockScratch = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -129,17 +141,44 @@ export default function CreationPhysics({ mood, reduced }) {
       if (!body) return;
       const home = homes[index];
 
-      // Turn the home position about the station's own centre, not about the world origin.
-      const localX = home.x - CENTRE.x;
-      const localZ = home.z - CENTRE.z;
-      const turnedX = localX * cosSpin + localZ * sinSpin + CENTRE.x;
-      const turnedZ = -localX * sinSpin + localZ * cosSpin + CENTRE.z;
+      /*
+       * Rotate the OFFSET from the station centre, then add the centre back exactly once.
+       *
+       * The first version rotated world coordinates: it turned z into an offset and then added
+       * CENTRE.z a second time, and it tilted using the world y instead of the local one. Every
+       * block was driven eleven units past the station — the frame measured 0% subject while the
+       * displacement probe reported a healthy 0.07, because the blocks had faithfully arrived at
+       * a target that was simply wrong.
+       */
+      const ox = home.x - CENTRE.x;
+      const oy = home.y - CENTRE.y;
+      const oz = home.z - CENTRE.z;
+
+      const spunX = ox * cosSpin + oz * sinSpin;
+      const spunZ = -ox * sinSpin + oz * cosSpin;
 
       target.set(
-        turnedX,
-        home.y * cosTilt - turnedZ * sinTilt + CENTRE.y,
-        home.y * sinTilt + turnedZ * cosTilt + CENTRE.z,
+        CENTRE.x + spunX,
+        CENTRE.y + (oy * cosTilt - spunZ * sinTilt),
+        CENTRE.z + (oy * sinTilt + spunZ * cosTilt),
       );
+
+      /*
+       * The inspected block floats toward the camera by moving its own home.
+       *
+       * Nothing about the camera changes — the constellation keeps turning and the route keeps
+       * its meaning — the block simply comes forward, which is the same language the station
+       * already speaks (tier is distance).
+       */
+      if (selected !== null && BLOCKS[index].id === selected) {
+        const ox = camera.position.x - target.x;
+        const oy = camera.position.y - target.y;
+        const oz = camera.position.z - target.z;
+        const length = Math.sqrt(ox * ox + oy * oy + oz * oz) || 1;
+        target.x += (ox / length) * 1.1;
+        target.y += (oy / length) * 1.1;
+        target.z += (oz / length) * 1.1;
+      }
 
       const position = body.translation();
       const dx = target.x - position.x;
@@ -194,6 +233,17 @@ export default function CreationPhysics({ mood, reduced }) {
     });
 
     if (capture) {
+      /*
+       * The first block projected to the screen, so the harness can click an actual object
+       * instead of guessing at the middle of the canvas.
+       */
+      let blockNdc = null;
+      const first = bodies.current[0]?.translation();
+      if (first) {
+        const projected = blockScratch.set(first.x, first.y, first.z).project(camera);
+        blockNdc = [Math.round(projected.x * 1000) / 1000, Math.round(projected.y * 1000) / 1000];
+      }
+
       const centre = centreScratch.copy(CENTRE).project(camera);
       window.__sceneStats = {
         ...(window.__sceneStats ?? {}),
@@ -202,6 +252,7 @@ export default function CreationPhysics({ mood, reduced }) {
           elastic: true,
           displaced: Math.round(displaced * 1000) / 1000,
           over,
+          blockNdc,
           camera: [camera.position.x, camera.position.y, camera.position.z]
             .map((n) => Math.round(n * 100) / 100),
           centreNdc: [centre.x, centre.y, centre.z].map((n) => Math.round(n * 1000) / 1000),
@@ -229,12 +280,17 @@ export default function CreationPhysics({ mood, reduced }) {
           linearDamping={1.6}
           angularDamping={1.6}
         >
-          <mesh rotation={[block.phase, block.spin, 0]}>
+          <mesh
+            rotation={[block.phase, block.spin, 0]}
+            onPointerDown={(event) => { event.stopPropagation(); onSelect(block.id); }}
+            onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
+            onPointerOut={() => { document.body.style.cursor = ''; }}
+          >
             <boxGeometry args={[block.size, block.size, block.size]} />
             <meshStandardMaterial
               color={block.tier === 'archived' ? mood.accent2 : mood.accent}
               emissive={block.tier === 'archived' ? mood.background : mood.accent}
-              emissiveIntensity={STRENGTH[block.tier]}
+              emissiveIntensity={STRENGTH[block.tier] * (selected === block.id ? 1.9 : 1)}
               roughness={0.55}
               metalness={0.15}
               transparent={block.tier === 'archived'}

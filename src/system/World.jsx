@@ -1,5 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
+import * as THREE from 'three';
 import { deviceProfile } from './quality.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MOODS, moodForDate } from './palette.js';
@@ -96,6 +97,24 @@ function AdaptiveDpr({ bounds }) {
       onIncline={() => step(1.12)}
     />
   );
+}
+
+/** Capture-only: what size the renderer believes it is. */
+function RendererProbe({ capture }) {
+  const gl = useThree((state) => state.gl);
+  const camera = useThree((state) => state.camera);
+  useFrame(() => {
+    if (!capture) return;
+    const rect = gl.domElement.getBoundingClientRect();
+    window.__renderer = {
+      buffer: [gl.domElement.width, gl.domElement.height],
+      css: [Math.round(rect.width), Math.round(rect.height)],
+      size: gl.getSize(new THREE.Vector2()).toArray(),
+      viewport: gl.getViewport(new THREE.Vector4()).toArray(),
+      aspect: Math.round(camera.aspect * 1000) / 1000,
+    };
+  });
+  return null;
 }
 
 /** A single moving light so metal surfaces respond to the pointer. */
@@ -196,6 +215,7 @@ export default function World({
         }}
       >
         <AdaptiveDpr bounds={profile.dpr} />
+        <RendererProbe capture={capture} />
         <color attach="background" args={[mood.background]} />
         {/* Fog is the depth cue that makes seven stations feel like one space. */}
         <fog attach="fog" args={[mood.background, fog[0], fog[1]]} />

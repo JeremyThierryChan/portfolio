@@ -14,6 +14,7 @@
  * this project has spent a lot of effort avoiding.
  */
 import { profile } from '../../legacy/src/content/profile.js';
+import { projects } from '../../legacy/src/content/projects.js';
 import { pick } from '../../legacy/src/content/resolve.js';
 import Experience from '../system/Experience.jsx';
 import { STATIONS, progressOf } from '../system/stations.js';
@@ -31,6 +32,29 @@ const railItems = STATIONS.map((station, index) => ({
 
 const p = pick(profile.positioning, 'en');
 const description = p.summary;
+
+/*
+ * The inspector entries.
+ *
+ * Rendered on the server for the same reason as everything else on this page: the text a
+ * visitor gets from clicking a block must exist in the document, not be assembled from a
+ * three-dimensional scene at runtime. The canvas only decides WHICH one is visible.
+ */
+const projectEntries = projects.map((project) => {
+  // pick() takes the ENTITY and flattens its i18n internally — passing project.i18n returns the
+  // whole localized object, so every title rendered empty.
+  const copy = pick(project, 'en');
+  return {
+    id: String(project.id),
+    title: copy.title,
+    description: copy.description,
+    tech: project.tech ?? [],
+    status: project.status ?? null,
+    tier: project.tier,
+    progress: typeof project.progress === 'number' ? project.progress : null,
+    link: project.link ?? null,
+  };
+});
 
 const canonical = 'https://jeremythierrychan.github.io/portfolio/';
 ---
@@ -120,10 +144,56 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
       ))}
     </nav>
 
+
+    <!--
+      The inspector.
+     
+      Station 01 is a constellation of twenty-five blocks, and until now a block was a shape
+      with no answer. Clicking one opens this: its title, what it was, the stack, and a link if
+      the thing is still on the web. Escape or the close button puts it away.
+     
+      All entries ship in the HTML; the canvas only decides which is shown. That keeps the text
+      readable to a screen reader and to a crawler, neither of which will ever click a block.
+    -->
+    <aside class="inspector" hidden aria-live="polite">
+      <button class="inspector__close" type="button" aria-label="Close">×</button>
+      {projectEntries.map((entry) => (
+        <article class="inspector__item" data-project={entry.id} hidden>
+          <p class="inspector__tier">{entry.tier}{entry.status ? ` · ${entry.status}` : ""}</p>
+          <h2 class="inspector__title">{entry.title}</h2>
+          <p class="inspector__body">{entry.description}</p>
+          {entry.tech.length > 0 && (
+            <ul class="inspector__tech">
+              {entry.tech.map((item) => <li>{item}</li>)}
+            </ul>
+          )}
+          {entry.progress !== null && (
+            <p class="inspector__progress">Progress {entry.progress}%</p>
+          )}
+          {entry.link && (
+            <a class="inspector__link" href={entry.link} rel="noopener">Open ↗</a>
+          )}
+        </article>
+      ))}
+    </aside>
+
     <a class="archive-link" href="/portfolio/archive/">Open the archive →</a>
 
-    <style>
-      /*
+    <!--
+      GLOBAL on purpose.
+     
+      Astro scopes a plain <style> by rewriting every selector to
+      `.thing[data-astro-cid-XXXX]`, and only elements written in this file receive that
+      attribute. React renders `.world`, so the rule that positions the canvas —
+      `position: fixed; inset: 0` — was compiled to `.world[data-astro-cid-...]`, matched
+      nothing, and the canvas spent the whole project as a 300x150 element in the document
+      flow. The site still looked plausible in measurements because the harness reads the
+      canvas BUFFER, which does not care where the canvas is on the page.
+     
+      Every frame-rate number before this fix was measured on a 300x150 surface — forty-five
+      thousand pixels instead of a million.
+    -->
+    <style is:global>      /*
        * The palette is duplicated here in CSS form because a stylesheet cannot read a JS
        * object. It is the same three values as src/system/palette.js; if one moves, both
        * must, which is why they sit next to each other in the same repository and not in
@@ -343,6 +413,98 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
       [data-station='06'] .archive-link { display: inline-block; }
       .archive-link:hover { color: var(--ink); }
 
+      /* ── the inspector: what a block actually is ──────────────────────── */
+
+      .inspector {
+        position: fixed;
+        left: clamp(1.25rem, 5vw, 4rem);
+        top: 50%;
+        translate: 0 -50%;
+        z-index: 6;
+        width: min(23rem, 82vw);
+        max-block-size: 68vh;
+        overflow-y: auto;
+        padding: 1.2rem 1.35rem 1.3rem;
+
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        border: 1px solid var(--rule);
+        backdrop-filter: blur(8px);
+      }
+
+      .inspector__close {
+        position: absolute;
+        inset-block-start: 0.4rem;
+        inset-inline-end: 0.55rem;
+        background: none;
+        border: 0;
+        color: var(--muted);
+        font-size: 1.1rem;
+        line-height: 1;
+        cursor: pointer;
+        padding: 0.3rem 0.4rem;
+      }
+
+      .inspector__close:hover { color: var(--ink); }
+
+      .inspector__tier {
+        margin: 0 0 0.5rem;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.62rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+
+      .inspector__title {
+        margin: 0 0 0.7rem;
+        font-size: 1.05rem;
+        line-height: 1.25;
+        color: var(--ink);
+      }
+
+      .inspector__body {
+        margin: 0 0 0.85rem;
+        font-size: 0.86rem;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+
+      .inspector__tech {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin: 0 0 0.8rem;
+        padding: 0;
+        list-style: none;
+      }
+
+      .inspector__tech li {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.6rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        border: 1px solid var(--rule);
+        padding: 0.15rem 0.4rem;
+      }
+
+      .inspector__progress {
+        margin: 0 0 0.6rem;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.62rem;
+        letter-spacing: 0.1em;
+        color: var(--muted);
+      }
+
+      .inspector__link {
+        color: var(--accent);
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        text-decoration: none;
+        border-bottom: 1px solid currentColor;
+      }
+
       /* ── movement, and where you are in it ─────────────────────────────── */
 
       .veil {
@@ -513,6 +675,44 @@ const canonical = 'https://jeremythierrychan.github.io/portfolio/';
       for (const button of rail) {
         button.addEventListener('click', () => goTo(Number(button.dataset.progress)));
       }
+
+      /*
+       * The inspector.
+       *
+       * The canvas decides WHICH entry is shown and this decides HOW; the text arrives already
+       * rendered from the server. Escape always puts it away, because a panel with no keyboard
+       * exit is a trap.
+       */
+      const inspector = document.querySelector('.inspector');
+      const inspectorItems = [...document.querySelectorAll('.inspector__item')];
+
+      const hideInspector = () => {
+        if (!inspector) return;
+        inspector.hidden = true;
+        for (const item of inspectorItems) item.hidden = true;
+        delete document.documentElement.dataset.selected;
+        window.dispatchEvent(new CustomEvent('station:clear'));
+      };
+
+      const showInspector = (id) => {
+        if (!inspector) return;
+        let found = false;
+        for (const item of inspectorItems) {
+          const match = item.dataset.project === String(id);
+          item.hidden = !match;
+          if (match) found = true;
+        }
+        inspector.hidden = !found;
+        if (!found) return;
+        document.documentElement.dataset.selected = String(id);
+        inspector.querySelector('.inspector__close')?.focus({ preventScroll: true });
+      };
+
+      window.addEventListener('station:inspect', (event) => showInspector(event.detail?.id));
+      window.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') hideInspector();
+      });
+      inspector?.querySelector('.inspector__close')?.addEventListener('click', hideInspector);
 
       /*
        * Arrow and Page keys step station by station. Suppressed inside editable controls and

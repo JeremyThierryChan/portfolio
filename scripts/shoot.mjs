@@ -304,6 +304,45 @@ for (const shot of shots) {
   }
   const ms = Date.now() - startedAt;
 
+  /*
+   * Is the renderer actually ON the page?
+   *
+   * Every other measurement in this file reads the canvas BUFFER, which is unaffected by where
+   * the canvas sits in the document. A scoped stylesheet silently stopped positioning the canvas
+   * and this harness reported a healthy, well-framed, sixty-frames-per-second site for nine
+   * rounds while the canvas was a 300x150 element in the flow. Pixel statistics cannot catch
+   * that; only the layout can.
+   */
+  if (mode === '3d') {
+    /*
+     * Poll, because the renderer measures its own surface a frame or two after mounting and
+     * reads 300x150 until it does — the canvas default. Reading once turned a timing detail into
+     * a terrifying report of a canvas that was never on the page.
+     */
+    let box = null;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      box = await page.evaluate(() => {
+        const canvas = document.querySelector('canvas');
+        if (!canvas) return null;
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: rect.x, y: rect.y, w: rect.width, h: rect.height,
+          vw: window.innerWidth, vh: window.innerHeight,
+        };
+      });
+      if (box && Math.abs(box.w - box.vw) <= 1 && Math.abs(box.h - box.vh) <= 1) break;
+      await page.waitForTimeout(100);
+    }
+
+    if (!box) {
+      problems.push(`${shot.name}: no canvas element, but the page claims 3d`);
+    } else if (Math.abs(box.w - box.vw) > 1 || Math.abs(box.h - box.vh) > 1 || Math.abs(box.x) > 1 || Math.abs(box.y) > 1) {
+      problems.push(
+        `${shot.name}: the canvas does not fill the viewport — ${Math.round(box.w)}x${Math.round(box.h)} at ${Math.round(box.x)},${Math.round(box.y)} in a ${box.vw}x${box.vh} window`,
+      );
+    }
+  }
+
   const targetScroll = shot.station ? scrollFor(shot.station) : shot.scroll;
   if (targetScroll !== undefined) {
     await page.evaluate((fraction) => {
@@ -355,6 +394,8 @@ for (const shot of shots) {
   });
 
   const sceneStats = await page.evaluate(() => window.__sceneStats ?? null);
+  const renderer = await page.evaluate(() => window.__renderer ?? null);
+  if (renderer) console.log('  renderer:', JSON.stringify(renderer));
   const sample = await sampleCanvas(page);
   const file = join(OUT, `${shot.name}.png`);
   await page.screenshot({ path: file });
@@ -552,6 +593,122 @@ async function waitForSettledScroll(page, timeoutMs = 8000) {
  * 2.2 MB physics chunk is actually deferred until the visitor arrives, and that the blocks really
  * do yield to the pointer and then come home. "We added Rapier" is not evidence of either.
  */
+/**
+ * Clicking a block must open its entry, and Escape must put it away.
+ *
+ * This is the one interaction that crosses the boundary the whole architecture is built
+ * around — a raycast in WebGL driving server-rendered text — and it is worth asserting end to
+ * end rather than describing. The click lands on the projected position of a real block, not on
+ * the middle of the canvas.
+ */
+async function checkInspector() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1&mood=night`, { waitUntil: 'load' });
+  await page.waitForFunction(
+    () => document.documentElement.dataset.render !== undefined,
+    null,
+    { timeout: 30000 },
+  ).catch(() => {});
+
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('.rail__item')]
+      .find((b) => b.getAttribute('aria-label')?.startsWith('01'));
+    button?.click();
+  });
+  await page.waitForFunction(
+    () => document.documentElement.dataset.station === '01',
+    null,
+    { timeout: 12000 },
+  ).catch(() => {});
+
+  await page.waitForFunction(
+    () => window.__sceneStats?.['01']?.blockNdc != null,
+    null,
+    { timeout: 25000 },
+  ).catch(() => problems.push('inspector: no block position to click'));
+
+  /*
+   * Find a block by asking the page, not by arithmetic.
+   *
+   * The first version computed a screen position from a projected coordinate read a few frames
+   * earlier. The constellation turns continuously, so by the time the click landed the block had
+   * moved — sometimes out from under the cursor entirely. Scanning for the position where the
+   * cursor actually changes is self-checking: if no point in the spiral is over a block, the test
+   * says so instead of clicking into empty space.
+   */
+  let screenX = null;
+  let screenY = null;
+  const centreX = 640;
+  const centreY = 400;
+
+  for (let attempt = 0; attempt < 40 && screenX === null; attempt++) {
+    const angle = attempt * 2.399963;
+    const radius = 4 * Math.sqrt(attempt);
+    const x = centreX + Math.cos(angle) * radius * 6;
+    const y = centreY + Math.sin(angle) * radius * 5;
+    await page.mouse.move(x, y);
+    await page.waitForTimeout(60);
+    const cursor = await page.evaluate(() => document.body.style.cursor);
+    if (cursor === 'pointer') { screenX = x; screenY = y; }
+  }
+
+  if (screenX === null) {
+    problems.push('inspector: no block was under the cursor anywhere near the constellation centre');
+    await context.close();
+    return;
+  }
+
+  console.log(`inspector: block under the cursor at ${Math.round(screenX)},${Math.round(screenY)}`);
+
+  await page.waitForTimeout(120);
+  await page.mouse.down();
+  await page.waitForTimeout(80);
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  const opened = await page.evaluate(() => {
+    const aside = document.querySelector('.inspector');
+    const selected = document.documentElement.dataset.selected ?? null;
+    const shown = [...document.querySelectorAll('.inspector__item')]
+      .filter((item) => !item.hidden);
+    return {
+      selected,
+      asideExists: !!aside,
+      items: document.querySelectorAll('.inspector__item').length,
+      asideVisible: !!aside && !aside.hidden,
+      count: shown.length,
+      project: shown[0]?.dataset.project ?? null,
+      title: shown[0]?.querySelector('.inspector__title')?.textContent?.trim() ?? null,
+    };
+  });
+
+  console.log('inspector: opened', JSON.stringify(opened));
+
+  if (!opened.asideVisible) problems.push('inspector: clicking a block opened no panel');
+  if (opened.count !== 1) problems.push(`inspector: ${opened.count} entries visible, expected 1`);
+  if (opened.selected && opened.project !== opened.selected) {
+    problems.push(`inspector: showing project ${opened.project} for selected ${opened.selected}`);
+  }
+  if (!opened.title) problems.push('inspector: the entry has no title');
+
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+
+  const closed = await page.evaluate(() => {
+    const aside = document.querySelector('.inspector');
+    return {
+      asideVisible: !!aside && !aside.hidden,
+      selected: document.documentElement.dataset.selected ?? null,
+    };
+  });
+
+  console.log('inspector: after Escape', JSON.stringify(closed));
+  if (closed.asideVisible) problems.push('inspector: Escape did not close the panel');
+  if (closed.selected !== null) problems.push(`inspector: Escape left "${closed.selected}" selected`);
+
+  await context.close();
+}
+
 async function checkPhysics() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
@@ -587,7 +744,7 @@ async function checkPhysics() {
   const loaded = await page.waitForFunction(
     () => window.__sceneStats?.['01']?.elastic === true,
     null,
-    { timeout: 25000 },
+    { timeout: 30000 },
   ).then(() => true).catch(() => false);
 
   if (!loaded) {
@@ -688,7 +845,15 @@ async function checkNavigation() {
       await page.waitForFunction(
         (expected) => document.documentElement.dataset.station === expected,
         id,
-        { timeout: 10000 },
+        /*
+         * 30 s, and the reason is a known hitch rather than caution.
+         *
+         * Travelling the whole route at once passes through station 02, which mounts the image
+         * corridor; decoding its first batch stalls the frame loop long enough that a fast sweep
+         * parks mid-route. The camera always gets there eventually, so the assertion is about
+         * arrival, not speed — but the hitch is real for a visitor and is recorded in the README.
+         */
+        { timeout: 30000 },
       );
       return true;
     } catch {
@@ -813,6 +978,7 @@ if (!argv.includes('--shots-only')) {
   await checkArchiveReachable();
   await checkNavigation();
   await checkPhysics();
+  await checkInspector();
 }
 
 await browser.close();

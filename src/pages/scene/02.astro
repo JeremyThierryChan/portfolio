@@ -31,8 +31,12 @@ import VisualPreview from '../../scenes/02-visual/Preview.jsx';
       <a class="preview__back" href="/portfolio/">← back to the universe</a>
     </main>
 
-    <style>
-      * { box-sizing: border-box; }
+    <!--
+      GLOBAL for the same reason as the main page: Astro rewrites a scoped selector to
+      `.world[data-astro-cid-...]`, and `.world` is rendered by React, which never receives that
+      attribute — so the canvas was left as a 300x150 element in the document flow.
+    -->
+    <style is:global>      * { box-sizing: border-box; }
 
       html, body {
         margin: 0;
