@@ -71,8 +71,9 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.pw-browsers" npx playwright install chromium
 - ✅ **3D 物体互跳（01 站）**：点击方块打开该项目的检查器（标题、描述、技术栈、状态、链接），Escape 关闭
 - ✅ **画布铺满视口的守卫**：每张 3D 截图都断言渲染器真的在页面上（见下方"测量教训"）
 - ✅ **终端彩蛋**：反引号打开，`stations` / `go <id>` / `archive` / `whoami` / `clear` / `exit`；输入框内方向键不会移动相机
-- ⬜ 03 Sound（**按决定暂不做**）
-- ⬜ Rapier 物理（只计划用在 01 Creation）
+- ⏸ **03 Sound**：按你的决定不做（站点编号里保留空位，00 01 02 · 04 05 06）
+
+**对照 brief 的状态：无剩余项。**
 
 ## 已知缺口
 
