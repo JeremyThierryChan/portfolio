@@ -609,6 +609,78 @@ async function waitForSettledScroll(page, timeoutMs = 8000) {
  * end rather than describing. The click lands on the projected position of a real block, not on
  * the middle of the canvas.
  */
+/**
+ * The terminal: it opens, it answers, it travels, and it does not steal the keyboard.
+ *
+ * The last point is the one worth asserting. The page has a global key handler for arrows, Home
+ * and End; a text field that let those through would walk the camera away while someone was
+ * typing a command.
+ */
+async function checkTerminal() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1&mood=night`, { waitUntil: 'load' });
+  await page.waitForFunction(
+    () => document.documentElement.dataset.render !== undefined,
+    null,
+    { timeout: 30000 },
+  ).catch(() => {});
+  await page.waitForTimeout(800);
+
+  const state = () => page.evaluate(() => ({
+    open: !!document.querySelector('.terminal') && !document.querySelector('.terminal').hidden,
+    out: document.querySelector('.terminal__out')?.textContent ?? '',
+    station: document.documentElement.dataset.station ?? null,
+  }));
+
+  await page.keyboard.press('`');
+  await page.waitForTimeout(300);
+  let now = await state();
+  if (!now.open) {
+    problems.push('terminal: pressing backquote did not open it');
+    await context.close();
+    return;
+  }
+
+  await page.keyboard.type('stations');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  now = await state();
+  const listed = STATIONS.every((station) => now.out.includes(station.id));
+  console.log('terminal: stations listed', listed, '| output length', now.out.length);
+  if (!listed) problems.push('terminal: `stations` did not list every station');
+
+  await page.keyboard.type('go 04');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(
+    () => document.documentElement.dataset.station === '04',
+    null,
+    { timeout: 15000 },
+  ).catch(() => problems.push('terminal: `go 04` did not travel'));
+
+  /*
+   * With the input focused, arrows must edit the field and nothing else. Focus the input again
+   * first, since the station change may have moved it.
+   */
+  await page.evaluate(() => document.querySelector('.terminal__input')?.focus());
+  const before = (await state()).station;
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(600);
+  const after = (await state()).station;
+  console.log('terminal: arrows in the input', before, '→', after);
+  if (before !== after) {
+    problems.push(`terminal: arrow keys moved the camera (${before} → ${after}) — the input is leaking keys`);
+  }
+
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  now = await state();
+  if (now.open) problems.push('terminal: Escape did not close it');
+
+  await context.close();
+}
+
 async function checkInspector() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
@@ -987,6 +1059,7 @@ if (!argv.includes('--shots-only')) {
   await checkNavigation();
   await checkPhysics();
   await checkInspector();
+  await checkTerminal();
 }
 
 await browser.close();
