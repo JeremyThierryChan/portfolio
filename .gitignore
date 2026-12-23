@@ -48,3 +48,7 @@ pnpm-debug.log*
 # writes to ~/Library/Caches. Set PLAYWRIGHT_BROWSERS_PATH when installing.
 /.pw-browsers
 /shots
+
+# Cache directory for the GitHub CLI. Pointed here because the sandbox denies
+# ~/.cache; gh downloads run logs into it, and one of those zips was committed.
+/.gh-cache
