@@ -26,7 +26,11 @@ const REMNANTS = [
   '#23201b', '#f2ece0', '#232019', '#9a5b2b',
 ];
 
-const ARCHIVE_URL = `${import.meta.env.BASE_URL}archive/`;
+/*
+ * Where the archive link goes. This site is now the archive, so "Archive" hands the visitor to
+ * the version that is live at the site root — the previous version, still at its own address.
+ */
+const ARCHIVE_URL = import.meta.env.BASE_URL.replace(/archive\/$/, '');
 
 function makeRandom(seed) {
   let state = seed;

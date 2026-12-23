@@ -32,6 +32,8 @@ import { STATIONS, progressOf } from '../src/system/stations.js';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = resolve(ROOT, 'dist');
 const BASE = '/portfolio';
+/** Where the animated experience lives. The legacy Vue site owns BASE itself. */
+const SITE = `${BASE}/archive`;
 
 const argv = process.argv.slice(2);
 const argValue = (name) => {
@@ -289,7 +291,7 @@ for (const shot of shots) {
    */
   const moodQuery = shot.mood ?? 'night';
   const query = `?capture=1&mood=${moodQuery}${shot.extra ? `&${shot.extra}` : ''}`;
-  await page.goto(`http://127.0.0.1:${port}${BASE}${shot.path}${query}`, { waitUntil: 'load' });
+  await page.goto(`http://127.0.0.1:${port}${SITE}${shot.path}${query}`, { waitUntil: 'load' });
 
   let mode = null;
   try {
@@ -492,7 +494,7 @@ async function checkNoWebGL() {
     };
   });
   const page = await context.newPage();
-  await page.goto(`http://127.0.0.1:${port}${BASE}/`, { waitUntil: 'load' });
+  await page.goto(`http://127.0.0.1:${port}${SITE}/`, { waitUntil: 'load' });
   await page.waitForFunction(
     () => document.documentElement.dataset.render !== undefined,
     null,
@@ -528,7 +530,7 @@ async function checkReducedMotion() {
   const page = await context.newPage();
   // emulateMedia lives on the PAGE in this Playwright version, not on the context.
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1`, { waitUntil: 'load' });
+  await page.goto(`http://127.0.0.1:${port}${SITE}/?capture=1`, { waitUntil: 'load' });
   await page.waitForFunction(
     () => document.documentElement.dataset.render !== undefined,
     null,
@@ -619,7 +621,7 @@ async function waitForSettledScroll(page, timeoutMs = 8000) {
 async function checkTerminal() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
-  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1&mood=night`, { waitUntil: 'load' });
+  await page.goto(`http://127.0.0.1:${port}${SITE}/?capture=1&mood=night`, { waitUntil: 'load' });
   await page.waitForFunction(
     () => document.documentElement.dataset.render !== undefined,
     null,
@@ -684,7 +686,7 @@ async function checkTerminal() {
 async function checkInspector() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
-  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1&mood=night`, { waitUntil: 'load' });
+  await page.goto(`http://127.0.0.1:${port}${SITE}/?capture=1&mood=night`, { waitUntil: 'load' });
   await page.waitForFunction(
     () => document.documentElement.dataset.render !== undefined,
     null,
@@ -796,7 +798,7 @@ async function checkPhysics() {
   const requested = new Set();
   page.on('request', (request) => requested.add(request.url()));
 
-  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1&mood=night`, { waitUntil: 'load' });
+  await page.goto(`http://127.0.0.1:${port}${SITE}/?capture=1&mood=night`, { waitUntil: 'load' });
   await page.waitForFunction(
     () => document.documentElement.dataset.render !== undefined,
     null,
@@ -906,7 +908,7 @@ async function checkPhysics() {
 async function checkNavigation() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
-  await page.goto(`http://127.0.0.1:${port}${BASE}/?capture=1&mood=night`, { waitUntil: 'load' });
+  await page.goto(`http://127.0.0.1:${port}${SITE}/?capture=1&mood=night`, { waitUntil: 'load' });
   await page.waitForFunction(
     () => document.documentElement.dataset.render !== undefined,
     null,
@@ -1028,16 +1030,23 @@ async function checkNavigation() {
 
 
 async function checkArchiveReachable() {
-  const url = `http://127.0.0.1:${port}${BASE}/archive/`;
-  const response = await page_request(url);
-  console.log('archive:', response.status, response.bytes + ' bytes', response.hasMount ? 'has #app' : 'NO #app');
+  /*
+   * Both entry points, and which site is at which.
+   *
+   * Since the swap: the ROOT is the legacy Vue application (it mounts #app), and /archive/ is
+   * the animated Astro experience. Checking only that a URL returns 200 would pass if the two
+   * were swapped back by accident, so each is identified by what it actually contains.
+   */
+  const root = await page_request(`http://127.0.0.1:${port}${BASE}/`);
+  const archive = await page_request(`http://127.0.0.1:${port}${SITE}/`);
+  console.log('root   :', root.status, root.bytes + ' bytes', root.hasMount ? 'has #app' : 'NO #app');
+  console.log('archive:', archive.status, archive.bytes + ' bytes', archive.hasStage ? 'has .stage' : 'NO .stage');
 
-  if (response.status !== 200) {
-    problems.push(`archive: ${url} returned ${response.status} — station 06's destination is dead`);
-  } else if (response.bytes < 500) {
-    problems.push(`archive: ${url} returned only ${response.bytes} bytes`);
-  } else if (!response.hasMount) {
-    problems.push('archive: the served page has no #app mount point — it is not the archived application');
+  if (root.status !== 200 || !root.hasMount) {
+    problems.push('root: the legacy Vue site is not at the site root — it has no #app mount point');
+  }
+  if (archive.status !== 200 || !archive.hasStage) {
+    problems.push('archive: the animated experience is not at /archive/ — it has no .stage element');
   }
 }
 
@@ -1049,6 +1058,7 @@ async function page_request(url) {
     status: res.status,
     bytes: Buffer.byteLength(body, 'utf8'),
     hasMount: /id="app"/.test(body),
+    hasStage: /class="stage"/.test(body),
   };
 }
 

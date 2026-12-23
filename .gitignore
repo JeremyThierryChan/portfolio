@@ -38,6 +38,7 @@ pnpm-debug.log*
 *.sw?
 
 # Archived build output (produced by `cd legacy && npx vite build`)
+/dist-animated
 /dist-archive
 
 # New stack

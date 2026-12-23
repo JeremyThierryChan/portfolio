@@ -1,21 +1,25 @@
 /**
- * Merge the archived site into the new one's output.
+ * Merge the animated site into the legacy site's output.
  *
- * The archive is a SEPARATE BUILD with its own base (/portfolio/archive/), produced by
- * `cd legacy && npx vite build`. Nothing about it is known to Astro, on purpose: the archive
- * must stay a frozen artifact that the new toolchain cannot transform by accident.
+ * Layout on the deploy:
+ *   /            → the legacy Vue site (base /portfolio/)
+ *   /archive/    → the animated Astro site (base /portfolio/archive/)
  *
- * The two outputs are combined here, at the very end, so that:
- *   - the archive's own copy of the photographs lives only in dist/, never twice in git;
+ * The two are SEPARATE BUILDS with their own toolchains, and neither knows about the other.
+ * They are combined here, at the very end, so that:
+ *   - the two never share a build step that could let one toolchain transform the other;
  *   - a failure in either build leaves the deploy incomplete rather than half-published.
+ *
+ * This script used to do the opposite — copy the legacy build into the new one's dist/ — and
+ * was inverted when the owner asked to put the legacy site back at the root.
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
-const NEW_SITE = resolve(ROOT, 'dist');
-const ARCHIVE = resolve(ROOT, 'dist-archive');
-const TARGET = resolve(NEW_SITE, 'archive');
+const LEGACY_SITE = resolve(ROOT, 'dist');
+const ANIMATED = resolve(ROOT, 'dist-animated');
+const TARGET = resolve(LEGACY_SITE, 'archive');
 
 function fail(message) {
   console.error(`\n  ✗ ${message}\n`);
@@ -27,14 +31,14 @@ const requireDir = (dir, buildCmd) => {
   if (!existsSync(resolve(dir, 'index.html'))) fail(`${dir}/index.html is missing — run: ${buildCmd}`);
 };
 
-requireDir(NEW_SITE, 'npm run build');
-requireDir(ARCHIVE, 'npm run build:archive');
+requireDir(LEGACY_SITE, 'npm run build:legacy');
+requireDir(ANIMATED, 'npm run build');
 
 // Replaced wholesale, never merged: a file left over from a previous archive build would
-// ship forever otherwise, and the archive is meant to be a frozen snapshot.
+// ship forever otherwise.
 rmSync(TARGET, { recursive: true, force: true });
 mkdirSync(TARGET, { recursive: true });
-cpSync(ARCHIVE, TARGET, { recursive: true });
+cpSync(ANIMATED, TARGET, { recursive: true });
 
 /** Rough byte size of a directory tree, for the summary. */
 function size(dir) {
@@ -49,13 +53,13 @@ function size(dir) {
 
 const mb = (bytes) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
-console.log(`\nmerged archive → dist/archive`);
-console.log(`  new site : ${mb(size(NEW_SITE))}`);
-console.log(`  archive  : ${mb(size(TARGET))}`);
-console.log(`  combined : ${mb(size(NEW_SITE))}\n`);
+console.log(`\nmerged animated site → dist/archive`);
+console.log(`  root site : ${mb(size(LEGACY_SITE))}`);
+console.log(`  animated  : ${mb(size(TARGET))}`);
+console.log(`  combined  : ${mb(size(LEGACY_SITE))}\n`);
 
 // The one invariant worth asserting: both entry points are reachable at their real URLs.
-for (const [label, path] of [['/', resolve(NEW_SITE, 'index.html')], ['/archive/', resolve(TARGET, 'index.html')]]) {
+for (const [label, path] of [['/', resolve(LEGACY_SITE, 'index.html')], ['/archive/', resolve(TARGET, 'index.html')]]) {
   if (!existsSync(path)) fail(`${label} has no index.html after the merge`);
   console.log(`  ✓ ${label} → ${path.replace(ROOT + '/', '')}`);
 }

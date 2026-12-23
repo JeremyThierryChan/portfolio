@@ -26,39 +26,32 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-          # Two lockfiles now: the new site at the root, the archived Vue app under legacy/.
-          # Caching only one would make every other run re-download the other's tree.
+          # Two lockfiles: the animated site at the root, the legacy Vue app under legacy/.
           cache-dependency-path: |
             package-lock.json
             legacy/package-lock.json
 
-      # The archive is built FIRST, separately. It has its own toolchain and its own base
-      # (/portfolio/archive/), and it must not be rebuilt by the new one — a frozen artifact
-      # that the current build can transform is not frozen.
-      - name: Install archived-site dependencies
+      # ── The legacy Vue site goes back to the site root. ────────────────────────────────
+      - name: Install legacy dependencies
         run: cd legacy && npm ci
 
-      - name: Build the archived site
-        run: npm run build:archive
+      - name: Build the legacy site
+        run: npm run build:legacy
 
-      - name: Install new-site dependencies
+      # ── The animated Astro site is now the ARCHIVE: base /portfolio/archive/ ───────────
+      - name: Install the animated site's dependencies
         run: npm ci
 
-      - name: Build the new site
+      - name: Build the animated site
         run: npm run build
 
-      # Combines the two outputs: new site at /, archive at /archive/. Also asserts both entry
-      # points exist, so a broken merge fails here rather than deploying a site whose archive
-      # link is dead.
-      - name: Merge the archive into the deploy
+      # Copies dist-animated/ into dist/archive/. The two builds are independent and neither
+      # knows about the other; they are combined only here, at the end.
+      - name: Merge the animated site into the archive path
         run: node scripts/merge-archive.mjs
 
-      # The only automated protection against deploying a black rectangle. A WebGL scene can
-      # compile, mount and render nothing; no build-time check can see that, so a real browser
-      # reads pixels out of the canvas and the deploy fails if the frame is flat.
-      #
-      # It also exercises the two paths that are easiest to break and hardest to notice: no
-      # WebGL at all, and prefers-reduced-motion.
+      # Reads pixels out of the canvas and fails the deploy if the frame is flat; also
+      # exercises the no-WebGL and reduced-motion paths.
       - name: Install the browser for the visual check
         run: npx playwright install --with-deps chromium
 

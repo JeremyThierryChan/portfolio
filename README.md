@@ -4,19 +4,26 @@
 
 创意方向与技术架构见 **[docs/CREATIVE-DIRECTION.md](docs/CREATIVE-DIRECTION.md)**。那份文档是施工图，这份只说怎么跑。
 
-## 两个应用
+## 两个应用（2026-12-23 起已对调）
+
+> 旧版 Vue 站点回到主地址 `/portfolio/`；本仓库里的 3D 动画版归档到 `/portfolio/archive/`。
 
 ```
-/             新站   Astro + React + React Three Fiber（本仓库根目录）
-legacy/       旧站   原 Vue 3 站点，冻结保留
-dist/archive/ 旧站的线上位置，构建时生成
+/                 旧站   原 Vue 3 站点（主地址）
+/archive/         动画版 Astro + React + React Three Fiber（归档）
+legacy/           旧站源码
+src/              动画版源码
+dist/             旧站产物（根）
+dist-animated/    动画版产物（构建时生成）
+dist/archive/     动画版的线上位置，由 merge 脚本合并
 ```
 
-- 新站占 `/portfolio/`
-- 旧站占 `/portfolio/archive/`，**不参与新站的构建**，由自己的工具链单独产出后合并
-- 内容层（25 项目 / 50 时间线 / 32 照片 / 5 证言）仍然在 `legacy/src/content/`，新站直接读它而不是重抄一份
+- 旧站占 `/portfolio/`，由 `legacy/` 独立构建
+- 动画版占 `/portfolio/archive/`（Astro `base: '/portfolio/archive/'`），独立构建后合并
+- 两边都用 `legacy/src/content/` 的内容层，数字不重复抄写
+- 站内链接：动画版 06 Archive 的方碑与 HUD 链接现在指向 `/portfolio/`（现站）
 
-旧站为什么改用 **hash 路由**：GitHub Pages 只会用**站点根目录**的 404.html 兜底，`/portfolio/archive/about` 这种深链刷新时会落到新站的 404。hash 路由不需要服务器重写，归档永远不会因为刷新挂掉。寒酸的 URL 换永久可用，对归档是划算的。
+旧站用 **hash 路由**：GitHub Pages 只会用**站点根目录**的 404.html 兜底，`/portfolio/about` 这类深链刷新时会落到 404。hash 路由不需要服务器重写，不会因为刷新挂掉。
 
 ## 命令
 
@@ -24,10 +31,10 @@ dist/archive/ 旧站的线上位置，构建时生成
 npm ci                    # 新站依赖
 cd legacy && npm ci       # 旧站依赖（必须分开装：两边都用 node_modules，混装会互相删包）
 
-npm run dev               # 新站开发服务器
-npm run build             # 新站 → dist/
-npm run build:archive     # 旧站 → dist-archive/
-npm run build:all         # 两个都构建并合并进 dist/
+npm run dev               # 动画版开发服务器（base /portfolio/archive/）
+npm run build             # 动画版 → dist-animated/
+npm run build:legacy      # 旧站 → dist/
+npm run build:all         # 旧站 → dist/，动画版 → dist-animated/，合并进 dist/archive/
 ```
 
 ## 视觉自检（这个项目最重要的一条命令）
@@ -50,7 +57,7 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.pw-browsers" npx playwright install chromium
 
 ## 现状（S0 地基）
 
-- ✅ 旧站已归档，在 `/portfolio/archive/` 可独立构建与访问
+- ✅ 旧站回到主地址 `/portfolio/`，可独立构建与访问；动画版在 `/portfolio/archive/`
 - ✅ 新站骨架：Astro + R3F 单画布、按时段取色的调色板、指针视差相机、指针光源、无 WebGL 时的等价静态内容
 - ✅ 视觉自检可用（像素级断言）
 - ✅ 首站 **00 Identity**：线框二十面体 + 内核 + 点云，转速由滚动速度驱动
@@ -58,8 +65,8 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.pw-browsers" npx playwright install chromium
 - ✅ **相机轨道**：滚动 = 站点之间位移，段内插值 + 拱高，到达精确；站点按 `data-station` 交接（CSS 驱动）
 - ✅ **按距离挂载**：站点只在相机靠近时绘制，避免不同站的内容互相穿帮
 - ✅ 01 Creation（25 块按 tier 分三层壳）· 05 Exploration（50 条时间线绕成螺旋）
-- ✅ 06 Archive（静止的方碑 + 旧站配色碎片；**点击或键盘链接进入 /portfolio/archive/**）
-- ✅ 归档可达性已被验证：`/portfolio/archive/` 返回 200 且含旧站挂载点
+- ✅ 06 Archive（静止的方碑 + 旧站配色碎片；**点击或键盘链接进入现站 /portfolio/**）
+- ✅ 两个入口都被验证：根目录返回 200 且含旧站 `#app`，`/portfolio/archive/` 返回 200 且含动画版 `.stage`
 - ✅ 04 Language（四层语言膜，层距缓慢呼吸）
 - ✅ **六站全部接入**（03 Sound 按你的决定不做）
 - ✅ **站点进度轨**：右侧一站一按钮，已走过的一段有进度条，可点击直达
@@ -85,8 +92,8 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.pw-browsers" npx playwright install chromium
 - **物理包 2.2MB（懒加载）**。已在自检中确认首屏不会请求它，但它是这个项目里最大的一次体积让步。若嫌重，可改为仅在用户于 01 站移动指针后才加载。
 - **站点按 20 单位半径挂载**。这个值是被实测逼出来的：28 单位时，01 站会把 02 站的 32 张纹理一起挂载，帧率从 60 掉到 36.9。
 - **a11y**：静态内容已完整可读，但键盘探索模式、焦点管理、屏幕阅读器播报尚未实现。
-- **CI 只验证构建**，不跑视觉自检（CI 装浏览器代价大）。视觉自检目前是本机步骤。
-- 旧站的 `canonical` / `og:url` 仍指向 `/portfolio/`，归档页其实不该和新站争索引——待改成归档地址或移除。
+- **CI 会跑视觉自检**（`node scripts/shoot.mjs --no-build`），帧率门槛在 CI 上降为兜底的 5fps（共享 runner 的 CPU 光栅测的是 runner 不是站点），本地仍是 20fps。
+- 动画版的 `canonical` / `og:url` 已改为 `/portfolio/archive/`；旧站回到根目录后其 `canonical` 正好指向自己。
 
 ## 测量教训：九轮里最重要的一条
 

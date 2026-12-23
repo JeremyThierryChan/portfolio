@@ -41,19 +41,21 @@ function ghPagesSpaFallback() {
 export default defineConfig({
   plugins: [vue(), ghPagesSpaFallback()],
   /*
-   * ARCHIVED COPY. This app now builds to /portfolio/archive/ — it is the frozen previous
-   * version of the site, kept reachable rather than deleted. Both the asset base and the
-   * router history base must move together; the router base is hardcoded (see
-   * src/router/index.js), so it is changed in its own commit-adjacent edit.
+   * BACK AT THE ROOT. The 3D rebuild has been moved to /portfolio/archive/ and this app
+   * serves /portfolio/ again — the owner's call, and the right shape: the site people know
+   * stays where it was, and the experiment lives at a URL you have to choose to open.
    *
-   * `publicDir` points at the repository's shared public/ so the archive carries its own
-   * copy of the photographs at build time. Nothing is duplicated in git: the merge happens
-   * in dist/, which is disposable.
+   * Both the asset base and the router base move together; the router reads
+   * import.meta.env.BASE_URL, so it follows this on its own.
+   *
+   * `publicDir` points at the repository's shared public/ so this build carries its own
+   * copy of the photographs. Nothing is duplicated in git: the merge happens in dist/,
+   * which is disposable.
    */
-  base: '/portfolio/archive/',
+  base: '/portfolio/',
   publicDir: '../public',
   build: {
-    outDir: '../dist-archive',
+    outDir: '../dist',
     emptyOutDir: true,
   },
   resolve: {

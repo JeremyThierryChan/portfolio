@@ -3,15 +3,15 @@ import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 
 /**
- * The new site owns /portfolio/; the archived Vue build is merged into /portfolio/archive/
- * AFTER this build finishes (scripts/merge-archive.mjs). Astro knows nothing about it, which
- * is intentional: the archive must stay a frozen artifact, not something the new toolchain
- * can transform by accident.
+ * The animated site is an ARCHIVE now: it builds to /portfolio/archive/ and its output is
+ * merged into the legacy site's dist/ after both builds finish (scripts/merge-archive.mjs).
+ * Astro knows nothing about the root site, on purpose — the two builds stay independent and
+ * either one failing leaves the deploy incomplete rather than half-published.
  */
 export default defineConfig({
   site: 'https://jeremythierrychan.github.io',
-  base: '/portfolio/',
-  outDir: './dist',
+  base: '/portfolio/archive/',
+  outDir: './dist-animated',
   // `three` ships ESM with browser-only side effects; the default SSR pass would choke on it.
   // The experience is `client:only`, so there is nothing to server-render anyway.
   vite: {
